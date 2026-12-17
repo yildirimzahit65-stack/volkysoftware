@@ -1,0 +1,1178 @@
+[
+  {
+    "kar_cm": 30,
+    "ilce": "Merkez",
+    "zaman": "2027-01-15T00:00",
+    "ruzgar_kmh": 37,
+    "sicaklik_c": -12
+  },
+  {
+    "ruzgar_kmh": 43,
+    "sicaklik_c": -12,
+    "kar_cm": 34,
+    "ilce": "Merkez",
+    "zaman": "2027-01-15T01:00"
+  },
+  {
+    "zaman": "2027-01-15T02:00",
+    "kar_cm": 38,
+    "sicaklik_c": -12,
+    "ruzgar_kmh": 49,
+    "ilce": "Merkez"
+  },
+  {
+    "ruzgar_kmh": 55,
+    "sicaklik_c": -12,
+    "kar_cm": 42,
+    "ilce": "Merkez",
+    "zaman": "2027-01-15T03:00"
+  },
+  {
+    "zaman": "2027-01-15T04:00",
+    "ruzgar_kmh": 49,
+    "sicaklik_c": -12,
+    "ilce": "Merkez",
+    "kar_cm": 38
+  },
+  {
+    "zaman": "2027-01-15T05:00",
+    "ilce": "Merkez",
+    "kar_cm": 34,
+    "sicaklik_c": -11,
+    "ruzgar_kmh": 43
+  },
+  {
+    "ruzgar_kmh": 37,
+    "zaman": "2027-01-15T06:00",
+    "sicaklik_c": -11,
+    "kar_cm": 30,
+    "ilce": "Merkez"
+  },
+  {
+    "zaman": "2027-01-15T07:00",
+    "ilce": "Merkez",
+    "kar_cm": 26,
+    "ruzgar_kmh": 30,
+    "sicaklik_c": -9
+  },
+  {
+    "kar_cm": 25,
+    "sicaklik_c": -7,
+    "ruzgar_kmh": 24,
+    "zaman": "2027-01-15T08:00",
+    "ilce": "Merkez"
+  },
+  {
+    "zaman": "2027-01-15T09:00",
+    "ilce": "Merkez",
+    "sicaklik_c": -5,
+    "ruzgar_kmh": 18,
+    "kar_cm": 25
+  },
+  {
+    "sicaklik_c": -2,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T10:00",
+    "ilce": "Merkez",
+    "kar_cm": 25
+  },
+  {
+    "sicaklik_c": -1,
+    "ruzgar_kmh": 12,
+    "ilce": "Merkez",
+    "kar_cm": 25,
+    "zaman": "2027-01-15T11:00"
+  },
+  {
+    "sicaklik_c": 0,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T12:00",
+    "kar_cm": 25,
+    "ilce": "Merkez"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T13:00",
+    "sicaklik_c": 1,
+    "ilce": "Merkez",
+    "kar_cm": 25
+  },
+  {
+    "ilce": "Merkez",
+    "kar_cm": 25,
+    "zaman": "2027-01-15T14:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 1
+  },
+  {
+    "sicaklik_c": 1,
+    "kar_cm": 25,
+    "ruzgar_kmh": 12,
+    "ilce": "Merkez",
+    "zaman": "2027-01-15T15:00"
+  },
+  {
+    "zaman": "2027-01-15T16:00",
+    "sicaklik_c": 0,
+    "ruzgar_kmh": 12,
+    "ilce": "Merkez",
+    "kar_cm": 25
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -1,
+    "ilce": "Merkez",
+    "kar_cm": 25,
+    "zaman": "2027-01-15T17:00"
+  },
+  {
+    "zaman": "2027-01-15T18:00",
+    "ilce": "Merkez",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -2,
+    "kar_cm": 25
+  },
+  {
+    "kar_cm": 25,
+    "ilce": "Merkez",
+    "zaman": "2027-01-15T19:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -4
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -5,
+    "zaman": "2027-01-15T20:00",
+    "ilce": "Merkez",
+    "kar_cm": 25
+  },
+  {
+    "ilce": "Merkez",
+    "kar_cm": 25,
+    "zaman": "2027-01-15T21:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -7
+  },
+  {
+    "sicaklik_c": -9,
+    "zaman": "2027-01-15T22:00",
+    "ruzgar_kmh": 12,
+    "kar_cm": 25,
+    "ilce": "Merkez"
+  },
+  {
+    "zaman": "2027-01-15T23:00",
+    "kar_cm": 25,
+    "ilce": "Merkez",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -10
+  },
+  {
+    "ilce": "Tatvan",
+    "kar_cm": 18,
+    "ruzgar_kmh": 23,
+    "zaman": "2027-01-15T00:00",
+    "sicaklik_c": -8
+  },
+  {
+    "zaman": "2027-01-15T01:00",
+    "ilce": "Tatvan",
+    "sicaklik_c": -9,
+    "ruzgar_kmh": 29,
+    "kar_cm": 21
+  },
+  {
+    "ilce": "Tatvan",
+    "sicaklik_c": -9,
+    "ruzgar_kmh": 35,
+    "kar_cm": 25,
+    "zaman": "2027-01-15T02:00"
+  },
+  {
+    "ruzgar_kmh": 41,
+    "sicaklik_c": -9,
+    "ilce": "Tatvan",
+    "kar_cm": 28,
+    "zaman": "2027-01-15T03:00"
+  },
+  {
+    "kar_cm": 31,
+    "ilce": "Tatvan",
+    "zaman": "2027-01-15T04:00",
+    "ruzgar_kmh": 46,
+    "sicaklik_c": -9
+  },
+  {
+    "zaman": "2027-01-15T05:00",
+    "ruzgar_kmh": 52,
+    "kar_cm": 34,
+    "sicaklik_c": -9,
+    "ilce": "Tatvan"
+  },
+  {
+    "zaman": "2027-01-15T06:00",
+    "sicaklik_c": -9,
+    "ilce": "Tatvan",
+    "ruzgar_kmh": 46,
+    "kar_cm": 31
+  },
+  {
+    "zaman": "2027-01-15T07:00",
+    "kar_cm": 28,
+    "ilce": "Tatvan",
+    "sicaklik_c": -8,
+    "ruzgar_kmh": 41
+  },
+  {
+    "sicaklik_c": -6,
+    "ruzgar_kmh": 35,
+    "ilce": "Tatvan",
+    "kar_cm": 25,
+    "zaman": "2027-01-15T08:00"
+  },
+  {
+    "ruzgar_kmh": 29,
+    "sicaklik_c": -4,
+    "zaman": "2027-01-15T09:00",
+    "kar_cm": 21,
+    "ilce": "Tatvan"
+  },
+  {
+    "zaman": "2027-01-15T10:00",
+    "ilce": "Tatvan",
+    "kar_cm": 20,
+    "sicaklik_c": -2,
+    "ruzgar_kmh": 23
+  },
+  {
+    "kar_cm": 20,
+    "ilce": "Tatvan",
+    "zaman": "2027-01-15T11:00",
+    "ruzgar_kmh": 18,
+    "sicaklik_c": 1
+  },
+  {
+    "zaman": "2027-01-15T12:00",
+    "kar_cm": 20,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 3,
+    "ilce": "Tatvan"
+  },
+  {
+    "sicaklik_c": 4,
+    "kar_cm": 20,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T13:00",
+    "ilce": "Tatvan"
+  },
+  {
+    "kar_cm": 20,
+    "ilce": "Tatvan",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 4,
+    "zaman": "2027-01-15T14:00"
+  },
+  {
+    "zaman": "2027-01-15T15:00",
+    "sicaklik_c": 4,
+    "kar_cm": 20,
+    "ruzgar_kmh": 12,
+    "ilce": "Tatvan"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 3,
+    "zaman": "2027-01-15T16:00",
+    "kar_cm": 20,
+    "ilce": "Tatvan"
+  },
+  {
+    "kar_cm": 20,
+    "ilce": "Tatvan",
+    "zaman": "2027-01-15T17:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 2
+  },
+  {
+    "kar_cm": 20,
+    "sicaklik_c": 1,
+    "ruzgar_kmh": 12,
+    "ilce": "Tatvan",
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "zaman": "2027-01-15T19:00",
+    "kar_cm": 20,
+    "ilce": "Tatvan",
+    "sicaklik_c": -1,
+    "ruzgar_kmh": 12
+  },
+  {
+    "sicaklik_c": -2,
+    "ilce": "Tatvan",
+    "ruzgar_kmh": 12,
+    "kar_cm": 20,
+    "zaman": "2027-01-15T20:00"
+  },
+  {
+    "sicaklik_c": -4,
+    "zaman": "2027-01-15T21:00",
+    "ruzgar_kmh": 12,
+    "ilce": "Tatvan",
+    "kar_cm": 20
+  },
+  {
+    "zaman": "2027-01-15T22:00",
+    "kar_cm": 20,
+    "sicaklik_c": -6,
+    "ruzgar_kmh": 12,
+    "ilce": "Tatvan"
+  },
+  {
+    "kar_cm": 20,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -7,
+    "ilce": "Tatvan",
+    "zaman": "2027-01-15T23:00"
+  },
+  {
+    "sicaklik_c": -7,
+    "ruzgar_kmh": 17,
+    "zaman": "2027-01-15T00:00",
+    "kar_cm": 12,
+    "ilce": "Ahlat"
+  },
+  {
+    "kar_cm": 15,
+    "ilce": "Ahlat",
+    "zaman": "2027-01-15T01:00",
+    "sicaklik_c": -8,
+    "ruzgar_kmh": 21
+  },
+  {
+    "ilce": "Ahlat",
+    "sicaklik_c": -8,
+    "kar_cm": 18,
+    "zaman": "2027-01-15T02:00",
+    "ruzgar_kmh": 26
+  },
+  {
+    "ruzgar_kmh": 30,
+    "kar_cm": 20,
+    "sicaklik_c": -8,
+    "ilce": "Ahlat",
+    "zaman": "2027-01-15T03:00"
+  },
+  {
+    "zaman": "2027-01-15T04:00",
+    "ilce": "Ahlat",
+    "ruzgar_kmh": 35,
+    "sicaklik_c": -8,
+    "kar_cm": 23
+  },
+  {
+    "zaman": "2027-01-15T05:00",
+    "ruzgar_kmh": 39,
+    "kar_cm": 25,
+    "sicaklik_c": -8,
+    "ilce": "Ahlat"
+  },
+  {
+    "zaman": "2027-01-15T06:00",
+    "kar_cm": 28,
+    "ilce": "Ahlat",
+    "sicaklik_c": -8,
+    "ruzgar_kmh": 44
+  },
+  {
+    "zaman": "2027-01-15T07:00",
+    "ilce": "Ahlat",
+    "kar_cm": 25,
+    "sicaklik_c": -7,
+    "ruzgar_kmh": 39
+  },
+  {
+    "zaman": "2027-01-15T08:00",
+    "kar_cm": 23,
+    "ilce": "Ahlat",
+    "ruzgar_kmh": 35,
+    "sicaklik_c": -6
+  },
+  {
+    "ruzgar_kmh": 30,
+    "sicaklik_c": -4,
+    "kar_cm": 20,
+    "ilce": "Ahlat",
+    "zaman": "2027-01-15T09:00"
+  },
+  {
+    "ilce": "Ahlat",
+    "kar_cm": 18,
+    "zaman": "2027-01-15T10:00",
+    "ruzgar_kmh": 26,
+    "sicaklik_c": -2
+  },
+  {
+    "ruzgar_kmh": 21,
+    "sicaklik_c": 0,
+    "zaman": "2027-01-15T11:00",
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "ilce": "Ahlat",
+    "kar_cm": 17,
+    "ruzgar_kmh": 17,
+    "zaman": "2027-01-15T12:00",
+    "sicaklik_c": 2
+  },
+  {
+    "sicaklik_c": 5,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T13:00",
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "kar_cm": 17,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 5,
+    "ilce": "Ahlat",
+    "zaman": "2027-01-15T14:00"
+  },
+  {
+    "zaman": "2027-01-15T15:00",
+    "ilce": "Ahlat",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 5,
+    "kar_cm": 17
+  },
+  {
+    "kar_cm": 17,
+    "sicaklik_c": 4,
+    "ruzgar_kmh": 12,
+    "ilce": "Ahlat",
+    "zaman": "2027-01-15T16:00"
+  },
+  {
+    "sicaklik_c": 3,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T17:00",
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "kar_cm": 17,
+    "sicaklik_c": 2,
+    "ilce": "Ahlat",
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "zaman": "2027-01-15T19:00",
+    "ilce": "Ahlat",
+    "sicaklik_c": 0,
+    "ruzgar_kmh": 12,
+    "kar_cm": 17
+  },
+  {
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T20:00",
+    "sicaklik_c": -1,
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -3,
+    "zaman": "2027-01-15T21:00",
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -5,
+    "zaman": "2027-01-15T22:00",
+    "ilce": "Ahlat",
+    "kar_cm": 17
+  },
+  {
+    "ilce": "Ahlat",
+    "kar_cm": 17,
+    "sicaklik_c": -6,
+    "zaman": "2027-01-15T23:00",
+    "ruzgar_kmh": 12
+  },
+  {
+    "kar_cm": 11,
+    "sicaklik_c": -9,
+    "ruzgar_kmh": 12,
+    "ilce": "Adilcevaz",
+    "zaman": "2027-01-15T00:00"
+  },
+  {
+    "zaman": "2027-01-15T01:00",
+    "kar_cm": 14,
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 19,
+    "sicaklik_c": -10
+  },
+  {
+    "ruzgar_kmh": 25,
+    "sicaklik_c": -10,
+    "zaman": "2027-01-15T02:00",
+    "kar_cm": 17,
+    "ilce": "Adilcevaz"
+  },
+  {
+    "kar_cm": 19,
+    "sicaklik_c": -10,
+    "ruzgar_kmh": 32,
+    "ilce": "Adilcevaz",
+    "zaman": "2027-01-15T03:00"
+  },
+  {
+    "ilce": "Adilcevaz",
+    "sicaklik_c": -10,
+    "kar_cm": 22,
+    "ruzgar_kmh": 38,
+    "zaman": "2027-01-15T04:00"
+  },
+  {
+    "kar_cm": 25,
+    "sicaklik_c": -9,
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 45,
+    "zaman": "2027-01-15T05:00"
+  },
+  {
+    "ilce": "Adilcevaz",
+    "kar_cm": 28,
+    "ruzgar_kmh": 51,
+    "zaman": "2027-01-15T06:00",
+    "sicaklik_c": -10
+  },
+  {
+    "zaman": "2027-01-15T07:00",
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 58,
+    "sicaklik_c": -10,
+    "kar_cm": 31
+  },
+  {
+    "ilce": "Adilcevaz",
+    "zaman": "2027-01-15T08:00",
+    "kar_cm": 28,
+    "sicaklik_c": -9,
+    "ruzgar_kmh": 51
+  },
+  {
+    "ruzgar_kmh": 45,
+    "ilce": "Adilcevaz",
+    "sicaklik_c": -8,
+    "kar_cm": 25,
+    "zaman": "2027-01-15T09:00"
+  },
+  {
+    "ilce": "Adilcevaz",
+    "kar_cm": 22,
+    "zaman": "2027-01-15T10:00",
+    "ruzgar_kmh": 38,
+    "sicaklik_c": -6
+  },
+  {
+    "kar_cm": 19,
+    "ilce": "Adilcevaz",
+    "zaman": "2027-01-15T11:00",
+    "sicaklik_c": -4,
+    "ruzgar_kmh": 32
+  },
+  {
+    "ilce": "Adilcevaz",
+    "kar_cm": 19,
+    "zaman": "2027-01-15T12:00",
+    "sicaklik_c": -1,
+    "ruzgar_kmh": 25
+  },
+  {
+    "kar_cm": 19,
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 19,
+    "sicaklik_c": 1,
+    "zaman": "2027-01-15T13:00"
+  },
+  {
+    "zaman": "2027-01-15T14:00",
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 3,
+    "kar_cm": 19
+  },
+  {
+    "kar_cm": 19,
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T15:00",
+    "sicaklik_c": 3
+  },
+  {
+    "ilce": "Adilcevaz",
+    "sicaklik_c": 2,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T16:00",
+    "kar_cm": 19
+  },
+  {
+    "kar_cm": 19,
+    "ilce": "Adilcevaz",
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T17:00",
+    "sicaklik_c": 1
+  },
+  {
+    "sicaklik_c": 0,
+    "ruzgar_kmh": 12,
+    "ilce": "Adilcevaz",
+    "kar_cm": 19,
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "kar_cm": 19,
+    "ilce": "Adilcevaz",
+    "zaman": "2027-01-15T19:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -2
+  },
+  {
+    "zaman": "2027-01-15T20:00",
+    "ilce": "Adilcevaz",
+    "sicaklik_c": -3,
+    "kar_cm": 19,
+    "ruzgar_kmh": 12
+  },
+  {
+    "sicaklik_c": -5,
+    "zaman": "2027-01-15T21:00",
+    "kar_cm": 19,
+    "ruzgar_kmh": 12,
+    "ilce": "Adilcevaz"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -7,
+    "ilce": "Adilcevaz",
+    "kar_cm": 19,
+    "zaman": "2027-01-15T22:00"
+  },
+  {
+    "kar_cm": 19,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T23:00",
+    "ilce": "Adilcevaz",
+    "sicaklik_c": -8
+  },
+  {
+    "zaman": "2027-01-15T00:00",
+    "ilce": "Hizan",
+    "sicaklik_c": -12,
+    "ruzgar_kmh": 31,
+    "kar_cm": 29
+  },
+  {
+    "ilce": "Hizan",
+    "kar_cm": 33,
+    "ruzgar_kmh": 37,
+    "zaman": "2027-01-15T01:00",
+    "sicaklik_c": -12
+  },
+  {
+    "ruzgar_kmh": 43,
+    "sicaklik_c": -12,
+    "ilce": "Hizan",
+    "kar_cm": 37,
+    "zaman": "2027-01-15T02:00"
+  },
+  {
+    "ruzgar_kmh": 50,
+    "zaman": "2027-01-15T03:00",
+    "sicaklik_c": -12,
+    "ilce": "Hizan",
+    "kar_cm": 42
+  },
+  {
+    "zaman": "2027-01-15T04:00",
+    "ruzgar_kmh": 56,
+    "sicaklik_c": -12,
+    "kar_cm": 46,
+    "ilce": "Hizan"
+  },
+  {
+    "ruzgar_kmh": 50,
+    "sicaklik_c": -12,
+    "zaman": "2027-01-15T05:00",
+    "kar_cm": 42,
+    "ilce": "Hizan"
+  },
+  {
+    "sicaklik_c": -11,
+    "ruzgar_kmh": 43,
+    "zaman": "2027-01-15T06:00",
+    "kar_cm": 37,
+    "ilce": "Hizan"
+  },
+  {
+    "sicaklik_c": -10,
+    "ruzgar_kmh": 37,
+    "ilce": "Hizan",
+    "kar_cm": 33,
+    "zaman": "2027-01-15T07:00"
+  },
+  {
+    "zaman": "2027-01-15T08:00",
+    "ilce": "Hizan",
+    "ruzgar_kmh": 31,
+    "kar_cm": 29,
+    "sicaklik_c": -8
+  },
+  {
+    "zaman": "2027-01-15T09:00",
+    "kar_cm": 28,
+    "ilce": "Hizan",
+    "ruzgar_kmh": 25,
+    "sicaklik_c": -6
+  },
+  {
+    "ilce": "Hizan",
+    "kar_cm": 28,
+    "zaman": "2027-01-15T10:00",
+    "ruzgar_kmh": 18,
+    "sicaklik_c": -4
+  },
+  {
+    "zaman": "2027-01-15T11:00",
+    "kar_cm": 28,
+    "ilce": "Hizan",
+    "sicaklik_c": -1,
+    "ruzgar_kmh": 12
+  },
+  {
+    "zaman": "2027-01-15T12:00",
+    "ilce": "Hizan",
+    "kar_cm": 28,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 0
+  },
+  {
+    "zaman": "2027-01-15T13:00",
+    "ruzgar_kmh": 12,
+    "kar_cm": 28,
+    "sicaklik_c": 1,
+    "ilce": "Hizan"
+  },
+  {
+    "ilce": "Hizan",
+    "kar_cm": 28,
+    "zaman": "2027-01-15T14:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 1
+  },
+  {
+    "zaman": "2027-01-15T15:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 1,
+    "ilce": "Hizan",
+    "kar_cm": 28
+  },
+  {
+    "zaman": "2027-01-15T16:00",
+    "ilce": "Hizan",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 0,
+    "kar_cm": 28
+  },
+  {
+    "kar_cm": 28,
+    "ilce": "Hizan",
+    "sicaklik_c": -1,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T17:00"
+  },
+  {
+    "kar_cm": 28,
+    "sicaklik_c": -2,
+    "ruzgar_kmh": 12,
+    "ilce": "Hizan",
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "kar_cm": 28,
+    "ilce": "Hizan",
+    "zaman": "2027-01-15T19:00",
+    "sicaklik_c": -4,
+    "ruzgar_kmh": 12
+  },
+  {
+    "zaman": "2027-01-15T20:00",
+    "ilce": "Hizan",
+    "sicaklik_c": -5,
+    "kar_cm": 28,
+    "ruzgar_kmh": 12
+  },
+  {
+    "kar_cm": 28,
+    "ilce": "Hizan",
+    "zaman": "2027-01-15T21:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -7
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -9,
+    "zaman": "2027-01-15T22:00",
+    "ilce": "Hizan",
+    "kar_cm": 28
+  },
+  {
+    "kar_cm": 28,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -10,
+    "ilce": "Hizan",
+    "zaman": "2027-01-15T23:00"
+  },
+  {
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T00:00",
+    "kar_cm": 33,
+    "sicaklik_c": -12,
+    "ruzgar_kmh": 45
+  },
+  {
+    "ruzgar_kmh": 51,
+    "sicaklik_c": -12,
+    "kar_cm": 36,
+    "zaman": "2027-01-15T01:00",
+    "ilce": "Mutki"
+  },
+  {
+    "kar_cm": 40,
+    "ilce": "Mutki",
+    "sicaklik_c": -12,
+    "ruzgar_kmh": 58,
+    "zaman": "2027-01-15T02:00"
+  },
+  {
+    "ruzgar_kmh": 51,
+    "kar_cm": 36,
+    "sicaklik_c": -12,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T03:00"
+  },
+  {
+    "zaman": "2027-01-15T04:00",
+    "ilce": "Mutki",
+    "ruzgar_kmh": 45,
+    "sicaklik_c": -12,
+    "kar_cm": 33
+  },
+  {
+    "zaman": "2027-01-15T05:00",
+    "ilce": "Mutki",
+    "sicaklik_c": -11,
+    "kar_cm": 29,
+    "ruzgar_kmh": 38
+  },
+  {
+    "sicaklik_c": -10,
+    "ruzgar_kmh": 32,
+    "kar_cm": 25,
+    "zaman": "2027-01-15T06:00",
+    "ilce": "Mutki"
+  },
+  {
+    "kar_cm": 24,
+    "sicaklik_c": -9,
+    "ruzgar_kmh": 25,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T07:00"
+  },
+  {
+    "ilce": "Mutki",
+    "ruzgar_kmh": 19,
+    "sicaklik_c": -6,
+    "kar_cm": 24,
+    "zaman": "2027-01-15T08:00"
+  },
+  {
+    "zaman": "2027-01-15T09:00",
+    "ilce": "Mutki",
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -4
+  },
+  {
+    "ilce": "Mutki",
+    "sicaklik_c": -2,
+    "ruzgar_kmh": 12,
+    "kar_cm": 24,
+    "zaman": "2027-01-15T10:00"
+  },
+  {
+    "zaman": "2027-01-15T11:00",
+    "ilce": "Mutki",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -1,
+    "kar_cm": 24
+  },
+  {
+    "sicaklik_c": 0,
+    "ilce": "Mutki",
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "zaman": "2027-01-15T12:00"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "ilce": "Mutki",
+    "kar_cm": 24,
+    "sicaklik_c": 1,
+    "zaman": "2027-01-15T13:00"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 1,
+    "kar_cm": 24,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T14:00"
+  },
+  {
+    "kar_cm": 24,
+    "sicaklik_c": 1,
+    "ruzgar_kmh": 12,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T15:00"
+  },
+  {
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": 0,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T16:00"
+  },
+  {
+    "kar_cm": 24,
+    "ilce": "Mutki",
+    "sicaklik_c": -1,
+    "zaman": "2027-01-15T17:00",
+    "ruzgar_kmh": 12
+  },
+  {
+    "sicaklik_c": -2,
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "zaman": "2027-01-15T19:00",
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "ilce": "Mutki",
+    "sicaklik_c": -4
+  },
+  {
+    "kar_cm": 24,
+    "ilce": "Mutki",
+    "sicaklik_c": -5,
+    "zaman": "2027-01-15T20:00",
+    "ruzgar_kmh": 12
+  },
+  {
+    "sicaklik_c": -7,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T21:00",
+    "ruzgar_kmh": 12,
+    "kar_cm": 24
+  },
+  {
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -9,
+    "ilce": "Mutki",
+    "zaman": "2027-01-15T22:00"
+  },
+  {
+    "zaman": "2027-01-15T23:00",
+    "ilce": "Mutki",
+    "kar_cm": 24,
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -10
+  },
+  {
+    "zaman": "2027-01-15T00:00",
+    "ilce": "Güroymak",
+    "sicaklik_c": -11,
+    "kar_cm": 26,
+    "ruzgar_kmh": 33
+  },
+  {
+    "sicaklik_c": -11,
+    "ruzgar_kmh": 38,
+    "zaman": "2027-01-15T01:00",
+    "ilce": "Güroymak",
+    "kar_cm": 29
+  },
+  {
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T02:00",
+    "ruzgar_kmh": 43,
+    "sicaklik_c": -11,
+    "kar_cm": 33
+  },
+  {
+    "sicaklik_c": -11,
+    "ruzgar_kmh": 48,
+    "zaman": "2027-01-15T03:00",
+    "kar_cm": 36,
+    "ilce": "Güroymak"
+  },
+  {
+    "kar_cm": 33,
+    "ilce": "Güroymak",
+    "sicaklik_c": -11,
+    "zaman": "2027-01-15T04:00",
+    "ruzgar_kmh": 43
+  },
+  {
+    "zaman": "2027-01-15T05:00",
+    "ilce": "Güroymak",
+    "kar_cm": 29,
+    "sicaklik_c": -10,
+    "ruzgar_kmh": 38
+  },
+  {
+    "kar_cm": 26,
+    "sicaklik_c": -10,
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T06:00",
+    "ruzgar_kmh": 33
+  },
+  {
+    "zaman": "2027-01-15T07:00",
+    "ilce": "Güroymak",
+    "kar_cm": 23,
+    "ruzgar_kmh": 27,
+    "sicaklik_c": -8
+  },
+  {
+    "ilce": "Güroymak",
+    "kar_cm": 22,
+    "sicaklik_c": -6,
+    "zaman": "2027-01-15T08:00",
+    "ruzgar_kmh": 22
+  },
+  {
+    "kar_cm": 22,
+    "sicaklik_c": -4,
+    "ruzgar_kmh": 17,
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T09:00"
+  },
+  {
+    "zaman": "2027-01-15T10:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -1,
+    "ilce": "Güroymak",
+    "kar_cm": 22
+  },
+  {
+    "zaman": "2027-01-15T11:00",
+    "kar_cm": 22,
+    "sicaklik_c": 0,
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak",
+    "kar_cm": 22,
+    "sicaklik_c": 1,
+    "zaman": "2027-01-15T12:00"
+  },
+  {
+    "sicaklik_c": 2,
+    "ruzgar_kmh": 12,
+    "kar_cm": 22,
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T13:00"
+  },
+  {
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak",
+    "sicaklik_c": 2,
+    "kar_cm": 22,
+    "zaman": "2027-01-15T14:00"
+  },
+  {
+    "kar_cm": 22,
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak",
+    "sicaklik_c": 2,
+    "zaman": "2027-01-15T15:00"
+  },
+  {
+    "zaman": "2027-01-15T16:00",
+    "sicaklik_c": 1,
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak",
+    "kar_cm": 22
+  },
+  {
+    "zaman": "2027-01-15T17:00",
+    "ruzgar_kmh": 12,
+    "kar_cm": 22,
+    "ilce": "Güroymak",
+    "sicaklik_c": 0
+  },
+  {
+    "ruzgar_kmh": 12,
+    "kar_cm": 22,
+    "sicaklik_c": -1,
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T18:00"
+  },
+  {
+    "ilce": "Güroymak",
+    "kar_cm": 22,
+    "zaman": "2027-01-15T19:00",
+    "sicaklik_c": -3,
+    "ruzgar_kmh": 12
+  },
+  {
+    "ilce": "Güroymak",
+    "kar_cm": 22,
+    "zaman": "2027-01-15T20:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -4
+  },
+  {
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -6,
+    "kar_cm": 22,
+    "ilce": "Güroymak",
+    "zaman": "2027-01-15T21:00"
+  },
+  {
+    "kar_cm": 22,
+    "zaman": "2027-01-15T22:00",
+    "sicaklik_c": -8,
+    "ruzgar_kmh": 12,
+    "ilce": "Güroymak"
+  },
+  {
+    "zaman": "2027-01-15T23:00",
+    "ruzgar_kmh": 12,
+    "sicaklik_c": -9,
+    "ilce": "Güroymak",
+    "kar_cm": 22
+  }
+]

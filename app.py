@@ -1,9 +1,10 @@
 from collections import deque
 from datetime import datetime, timezone
+import heapq
 import json
 from pathlib import Path
 import sqlite3
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
@@ -13,9 +14,12 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "kis_kalkani.db"
 YERLESIMLER_PATH = BASE_DIR / "yerlesimler.json"
 YOLLAR_PATH = BASE_DIR / "yollar.json"
+HAVA_PATH = BASE_DIR / "hava.json"
 S1_KAPATMA_PATH = BASE_DIR / "S1_kapatma_listesi.json"
 
 GECERLI_DURUMLAR = {"acik", "riskli", "kapali"}
+DURUM_ONCELIK = {"acik": 0, "riskli": 1, "kapali": 2}
+ONCELIK_DURUM = {0: "acik", 1: "riskli", 2: "kapali"}
 
 app = FastAPI(title="Kış Kalkanı v3.0 — Bitlis AKOM Kriz & Operasyon Merkezi")
 
@@ -135,49 +139,272 @@ def init_db_and_seed() -> None:
     conn.close()
 
 
-def hesapla_en_kisa_hastane_rotasi(baslangic_id: str, y_map: dict, yollar: list) -> dict:
-    """Açık/riskli yollar üzerinden en yakın hastaneye (BFS / Dijkstra benzeri km bazlı) rota bul."""
-    import heapq
+# --- MODÜL 2: HAVA, RİSK MOTORU VE ROTA ---
+
+def _saat_int(saat: Any) -> int:
+    if isinstance(saat, bool):
+        raise ValueError("Geçersiz saat")
+    if isinstance(saat, int):
+        h = saat
+    elif isinstance(saat, str):
+        s = saat.strip()
+        if "T" in s:
+            s = s.split("T", 1)[1]
+        elif " " in s and ":" in s:
+            s = s.split(" ", 1)[1]
+        if ":" in s:
+            s = s.split(":", 1)[0]
+        h = int(s)
+    else:
+        raise ValueError("Geçersiz saat")
+    if not (0 <= h <= 23):
+        raise ValueError("Saat 0-23 arasında olmalı")
+    return h
+
+
+def _kayit_saati(kayit: dict) -> Optional[int]:
+    for alan in ("saat", "zaman", "tarih_saat"):
+        if alan in kayit and kayit[alan] is not None:
+            try:
+                return _saat_int(kayit[alan])
+            except ValueError:
+                continue
+    return None
+
+
+def _hava_oku() -> dict | list:
+    if not HAVA_PATH.exists():
+        raise FileNotFoundError("hava.json bulunamadı")
+    return json.loads(HAVA_PATH.read_text(encoding="utf-8"))
+
+
+def get_hava_verisi(ilce: str, saat: Any, hava_data: Optional[dict | list] = None) -> dict:
+    h = _saat_int(saat)
+    data = hava_data if hava_data is not None else _hava_oku()
+
+    adaylar: list[Any] = [data]
+    if isinstance(data, dict):
+        for v in data.values():
+            adaylar.append(v)
+            if isinstance(v, dict) and ilce in v:
+                adaylar.append(v[ilce])
+        if ilce in data:
+            adaylar.insert(0, data[ilce])
+
+    for kaynak in adaylar:
+        if isinstance(kaynak, dict) and ilce in kaynak:
+            bolge = kaynak[ilce]
+            if isinstance(bolge, dict):
+                for anahtar in (str(h), f"{h:02d}", f"{h:02d}:00", h):
+                    if anahtar in bolge and isinstance(bolge[anahtar], dict):
+                        kayit = dict(bolge[anahtar])
+                        kayit.setdefault("ilce", ilce)
+                        kayit.setdefault("saat", h)
+                        return kayit
+            elif isinstance(bolge, list):
+                for satir in bolge:
+                    if isinstance(satir, dict) and _kayit_saati(satir) == h:
+                        kayit = dict(satir)
+                        kayit.setdefault("ilce", ilce)
+                        kayit.setdefault("saat", h)
+                        return kayit
+        elif isinstance(kaynak, list):
+            for satir in kaynak:
+                if (
+                    isinstance(satir, dict)
+                    and satir.get("ilce") == ilce
+                    and _kayit_saati(satir) == h
+                ):
+                    kayit = dict(satir)
+                    kayit.setdefault("ilce", ilce)
+                    kayit.setdefault("saat", h)
+                    return kayit
+
+    raise KeyError(f"Hava kaydı bulunamadı: {ilce} / {h}")
+
+
+def hesapla_yol_riski(
+    yol: dict,
+    hava: dict,
+    manuel_durum: Optional[str] = None,
+) -> dict:
+    tip = (yol.get("tip") or "").lower()
+    tip_puan = {"asfalt": 0, "stabilize": 1, "toprak": 2}.get(tip, 0)
+
+    kar_cm = float(hava.get("kar_cm", 0) or 0)
+    if kar_cm >= 50:
+        kar_puan = 3
+    elif kar_cm >= 30:
+        kar_puan = 2
+    elif kar_cm >= 10:
+        kar_puan = 1
+    else:
+        kar_puan = 0
+
+    ruzgar_kmh = float(hava.get("ruzgar_kmh", 0) or 0)
+    if ruzgar_kmh >= 60:
+        ruzgar_puan = 2
+    elif ruzgar_kmh >= 40:
+        ruzgar_puan = 1
+    else:
+        ruzgar_puan = 0
+
+    rakim_m = float(yol.get("en_yuksek_rakim_m", 0) or 0)
+    rakim_puan = 1 if rakim_m >= 1800 else 0
+
+    sicaklik_c = float(hava.get("sicaklik_c", 0) or 0)
+    buz_puan = 1 if sicaklik_c <= -10 else 0
+
+    skor = tip_puan + kar_puan + ruzgar_puan + rakim_puan + buz_puan
+
+    if skor >= 5:
+        hesaplanan_durum = "kapali"
+    elif skor >= 3:
+        hesaplanan_durum = "riskli"
+    else:
+        hesaplanan_durum = "acik"
+
+    durum = hesaplanan_durum
+    if manuel_durum in GECERLI_DURUMLAR:
+        if manuel_durum == "kapali":
+            durum = "kapali"
+        elif manuel_durum == "riskli":
+            durum = ONCELIK_DURUM[max(DURUM_ONCELIK[hesaplanan_durum], DURUM_ONCELIK["riskli"])]
+
+    return {
+        "yol_id": yol.get("id"),
+        "skor": skor,
+        "hesaplanan_durum": hesaplanan_durum,
+        "durum": durum,
+        "manuel_durum": manuel_durum,
+    }
+
+
+def _son_manuel_durumlar(conn: sqlite3.Connection) -> dict[str, str]:
+    gecmis = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM yol_durum_gecmisi ORDER BY id DESC").fetchall()
+    ]
+    son_kayit: dict[str, str] = {}
+    for g in gecmis:
+        yid = g.get("yol_id")
+        if not yid or yid == "TÜMÜ":
+            continue
+        if yid not in son_kayit and g.get("yeni_durum") in GECERLI_DURUMLAR:
+            son_kayit[yid] = g["yeni_durum"]
+    return {yid: d for yid, d in son_kayit.items() if d in {"kapali", "riskli"}}
+
+
+def hesapla_tum_yol_riskleri(
+    conn: sqlite3.Connection,
+    saat: Any,
+    hava_data: Optional[dict | list] = None,
+) -> list[dict]:
+    h = _saat_int(saat)
+    data = hava_data if hava_data is not None else _hava_oku()
+    yollar = [dict(r) for r in conn.execute("SELECT * FROM yollar").fetchall()]
+    manuel_map = _son_manuel_durumlar(conn)
+
+    sonuc = []
+    for yol in yollar:
+        hava = get_hava_verisi(yol["hava_bolgesi"], h, data)
+        risk = hesapla_yol_riski(yol, hava, manuel_durum=manuel_map.get(yol["id"]))
+        sonuc.append({
+            **yol,
+            "saat": h,
+            "skor": risk["skor"],
+            "hesaplanan_durum": risk["hesaplanan_durum"],
+            "durum": risk["durum"],
+            "manuel_durum": risk["manuel_durum"],
+        })
+    return sonuc
+
+
+def hesapla_guvenli_rota(
+    baslangic_id: str,
+    y_map: dict,
+    yollar: list,
+    arac_tipi: str = "4x4",
+) -> dict:
+    arac = (arac_tipi or "4x4").lower()
+    if arac not in {"standart", "4x4"}:
+        raise ValueError("Geçersiz araç tipi")
 
     hastaneler = {
         yid for yid, y in y_map.items() if y["tur"] == "merkez" or bool(y["hastane"])
     }
     if baslangic_id in hastaneler:
-        return {"ulasim": True, "hedef": baslangic_id, "mesafe_km": 0, "yollar": [], "dugumler": [baslangic_id]}
+        return {
+            "durum": "ULASIM_VAR",
+            "ulasim": True,
+            "arac_tipi": arac,
+            "hedef": baslangic_id,
+            "hedef_ad": y_map[baslangic_id]["ad"],
+            "maliyet": 0.0,
+            "mesafe_km": 0.0,
+            "yollar": [],
+            "dugumler": [baslangic_id],
+        }
 
     adj = {yid: [] for yid in y_map}
     for yol in yollar:
-        if yol["durum"] != "kapali":
-            a, b = yol["baslangic"], yol["bitis"]
-            if a in adj and b in adj:
-                adj[a].append((b, float(yol["uzunluk_km"]), yol["id"], yol["durum"]))
-                adj[b].append((a, float(yol["uzunluk_km"]), yol["id"], yol["durum"]))
+        ydurum = yol["durum"]
+        if arac == "standart":
+            if ydurum != "acik":
+                continue
+            agirlik = float(yol["uzunluk_km"])
+        else:
+            if ydurum == "kapali":
+                continue
+            agirlik = float(yol["uzunluk_km"]) * (1.5 if ydurum == "riskli" else 1.0)
+
+        a, b = yol["baslangic"], yol["bitis"]
+        if a in adj and b in adj:
+            adj[a].append((b, agirlik, yol["id"]))
+            adj[b].append((a, agirlik, yol["id"]))
 
     pq = [(0.0, baslangic_id, [baslangic_id], [])]
     visited = {}
 
     while pq:
-        dist, curr, nodes, edges = heapq.heappop(pq)
-        if curr in visited and visited[curr] <= dist:
+        cost, curr, nodes, edges = heapq.heappop(pq)
+        if curr in visited and visited[curr] <= cost:
             continue
-        visited[curr] = dist
+        visited[curr] = cost
 
         if curr in hastaneler:
             return {
+                "durum": "ULASIM_VAR",
                 "ulasim": True,
+                "arac_tipi": arac,
                 "hedef": curr,
                 "hedef_ad": y_map[curr]["ad"],
-                "mesafe_km": round(dist, 1),
+                "maliyet": round(cost, 2),
+                "mesafe_km": round(cost, 2),
                 "yollar": edges,
                 "dugumler": nodes,
             }
 
-        for nxt, w, edge_id, durum in adj.get(curr, []):
-            nd = dist + w
-            if nxt not in visited or nd < visited[nxt]:
-                heapq.heappush(pq, (nd, nxt, nodes + [nxt], edges + [edge_id]))
+        for nxt, w, edge_id in adj.get(curr, []):
+            nc = cost + w
+            if nxt not in visited or nc < visited[nxt]:
+                heapq.heappush(pq, (nc, nxt, nodes + [nxt], edges + [edge_id]))
 
-    return {"ulasim": False, "hedef": None, "mesafe_km": None, "yollar": [], "dugumler": []}
+    return {
+        "durum": "ULASILEAMAZ",
+        "ulasim": False,
+        "arac_tipi": arac,
+        "hedef": None,
+        "hedef_ad": None,
+        "maliyet": None,
+        "mesafe_km": None,
+        "yollar": [],
+        "dugumler": [],
+    }
+
+
+def hesapla_en_kisa_hastane_rotasi(baslangic_id: str, y_map: dict, yollar: list, arac_tipi: str = "4x4") -> dict:
+    return hesapla_guvenli_rota(baslangic_id, y_map, yollar, arac_tipi=arac_tipi)
 
 
 def hesapla_hastane_erisim_analizi(conn: sqlite3.Connection) -> dict:
@@ -220,7 +447,6 @@ def hesapla_hastane_erisim_analizi(conn: sqlite3.Connection) -> dict:
         "kapali": sum(1 for y in yollar if y["durum"] == "kapali"),
     }
 
-    # Kritik yol analizi: Açık/riskli bir yol kapatıldığında kaç köy izole olur?
     kritik_yollar = []
     for yol in yollar:
         if yol["durum"] == "kapali":
@@ -277,6 +503,34 @@ class DurumGuncelleIstegi(BaseModel):
     gerekce: str = "Saha bildirimi"
 
 
+@app.get("/hava")
+def get_hava(ilce: str = Query(...), saat: str = Query(...)):
+    try:
+        h = _saat_int(saat)
+        data = _hava_oku()
+        kayit = get_hava_verisi(ilce, h, data)
+        return {"tarih": "2027-01-15", "ilce": ilce, "saat": h, "veri": kayit}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/risk")
+def get_api_risk(saat: str = Query("0")):
+    try:
+        h = _saat_int(saat)
+        data = _hava_oku()
+        conn = get_db()
+        yollar = hesapla_tum_yol_riskleri(conn, h, data)
+        conn.close()
+        return {"tarih": "2027-01-15", "saat": h, "yollar": yollar}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.get("/api/analiz/hastane-erisim")
 def get_hastane_erisim_analizi():
     conn = get_db()
@@ -286,17 +540,32 @@ def get_hastane_erisim_analizi():
 
 
 @app.get("/api/analiz/rota/{yerlesim_id}")
-def get_en_kisa_rota(yerlesim_id: str):
+def get_en_kisa_rota(
+    yerlesim_id: str,
+    arac: str = Query("4x4", pattern="^(standart|4x4)$"),
+    saat: Optional[str] = None,
+):
     conn = get_db()
     yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
-    yollar = [dict(r) for r in conn.execute("SELECT * FROM yollar").fetchall()]
+    if saat is not None:
+        try:
+            h = _saat_int(saat)
+            yollar = hesapla_tum_yol_riskleri(conn, h)
+        except FileNotFoundError as exc:
+            conn.close()
+            raise HTTPException(status_code=404, detail=str(exc))
+        except (ValueError, KeyError) as exc:
+            conn.close()
+            raise HTTPException(status_code=400, detail=str(exc))
+    else:
+        yollar = [dict(r) for r in conn.execute("SELECT * FROM yollar").fetchall()]
     conn.close()
 
     y_map = {y["id"]: y for y in yerlesimler}
     if yerlesim_id not in y_map:
         raise HTTPException(status_code=404, detail="Yerleşim bulunamadı")
 
-    return hesapla_en_kisa_hastane_rotasi(yerlesim_id, y_map, yollar)
+    return hesapla_guvenli_rota(yerlesim_id, y_map, yollar, arac_tipi=arac)
 
 
 @app.post("/api/operasyon/s1-kapatma-uygula")
@@ -592,6 +861,7 @@ def index():
       pointer-events: auto;
       display: flex;
       gap: 6px;
+      align-items: center;
     }
     .map-btn {
       background: rgba(7, 13, 26, 0.88);
@@ -749,7 +1019,7 @@ def index():
     button.primary { background: #2563eb; border-color: #3b82f6; font-weight: 600; cursor: pointer; }
     button.primary:hover { background: #1d4ed8; }
     button.warn { background: #b91c1c; border-color: #ef4444; font-weight: 600; cursor: pointer; }
-    button.warn:hover { background: #991b1c; }
+    button.warn:hover { background: #991b1b; }
     button.ghost { background: #1e293b; border-color: #334155; font-weight: 600; cursor: pointer; }
     button.ghost:hover { background: #334155; }
 
@@ -822,9 +1092,15 @@ def index():
       <div class="hud-pill">
         <span class="live-dot"></span>
         <span><b>Bitlis AKOM</b> • Canlı Yol & Hastane Erişim Ağı</span>
+        <label for="saatSecici" style="color:#93c5fd; font-weight:700;">Saat:</label>
+        <select id="saatSecici" onchange="saatDegisti()"></select>
         <span id="hudSaat" style="color:#94a3b8; font-weight:600;">--:--:--</span>
       </div>
       <div class="map-controls">
+        <select id="aracSecici" onchange="aracDegisti()">
+          <option value="4x4">4x4</option>
+          <option value="standart">standart</option>
+        </select>
         <button class="map-btn" onclick="temayıDegistir()" id="temaBtn">☀️ Açık Harita</button>
         <button class="map-btn" onclick="haritayiSigdir()">🧭 Tümünü Gör</button>
       </div>
@@ -878,7 +1154,6 @@ def index():
       <button class="tab-btn" onclick="sekmeAc('gecmis', this)">Geçmiş</button>
     </div>
 
-    <!-- SEKME 1: YERLEŞİMLER -->
     <div id="tab-yerlesimler" class="tab-pane active">
       <div class="box">
         <h3>Yerleşimler & En Kısa Hastane Rotası</h3>
@@ -908,7 +1183,6 @@ def index():
       </div>
     </div>
 
-    <!-- SEKME 2: YOLLAR -->
     <div id="tab-yollar" class="tab-pane">
       <div class="box">
         <h3>Yol Ağı & S1 Senaryosu</h3>
@@ -962,7 +1236,6 @@ def index():
       </div>
     </div>
 
-    <!-- SEKME 3: KRİTİK RİSK -->
     <div id="tab-kritik" class="tab-pane">
       <div class="box">
         <h3>Tek Nokta Arıza / Kritik Yol Analizi</h3>
@@ -973,7 +1246,6 @@ def index():
       </div>
     </div>
 
-    <!-- SEKME 4: GEÇMİŞ -->
     <div id="tab-gecmis" class="tab-pane">
       <div class="box">
         <h3>Değişiklik Kayıtları (Audit Log)</h3>
@@ -986,6 +1258,14 @@ def index():
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    const saatSecici = document.getElementById('saatSecici');
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement('option');
+      opt.value = String(h);
+      opt.textContent = String(h).padStart(2, '0') + ':00';
+      saatSecici.appendChild(opt);
+    }
+
     const map = L.map('map', { zoomControl: false }).setView([38.48, 42.25], 9);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -1003,6 +1283,7 @@ def index():
     let rotaGroup = L.layerGroup().addTo(map);
     let tumYerlesimler = {};
     let izoleIdSet = new Set();
+    let seciliYerlesimId = null;
     const rotaCache = {};
     const renkHaritasi = { acik: '#22c55e', riskli: '#f59e0b', kapali: '#ef4444' };
 
@@ -1042,6 +1323,15 @@ def index():
     function haritayiSigdir() {
       rotaGroup.clearLayers();
       map.setView([38.48, 42.25], 9);
+    }
+
+    async function saatDegisti() {
+      await yukleFiltreliYollar();
+      if (seciliYerlesimId) await detayGoster(seciliYerlesimId);
+    }
+
+    async function aracDegisti() {
+      if (seciliYerlesimId) await detayGoster(seciliYerlesimId);
     }
 
     async function yukleHepsi() {
@@ -1118,21 +1408,24 @@ def index():
     }
 
     async function detayGoster(id) {
+      seciliYerlesimId = id;
+      const saat = encodeURIComponent(saatSecici.value);
+      const arac = encodeURIComponent(document.getElementById('aracSecici').value);
       const [dRes, rRes] = await Promise.all([
         fetch(`/api/yerlesimler/${id}`),
-        fetch(`/api/analiz/rota/${id}`)
+        fetch(`/api/analiz/rota/${id}?arac=${arac}&saat=${saat}`)
       ]);
       const d = await dRes.json();
       const r = await rRes.json();
 
       rotaGroup.clearLayers();
       let rotaHtml = '';
-      if (!r.ulasim) {
-        rotaHtml = `<span style="color:#fca5a5;"><b>Hastane Erişimi:</b> YOK (İzole)</span>`;
-      } else if (r.mesafe_km === 0) {
+      if (!r.ulasim || r.durum === 'ULASILEAMAZ') {
+        rotaHtml = `<span style="color:#fca5a5;"><b>Hastane Erişimi:</b> ULAŞILAMAZ</span>`;
+      } else if (r.maliyet === 0) {
         rotaHtml = `<span style="color:#86efac;"><b>Hastane Erişimi:</b> Bu yerleşimde hastane mevcut.</span>`;
       } else {
-        rotaHtml = `<span style="color:#7dd3fc;"><b>En Kısa Hastane Rotası:</b> ${r.hedef_ad} (${r.mesafe_km} km) • ${r.dugumler.join(' → ')}</span>`;
+        rotaHtml = `<span style="color:#7dd3fc;"><b>En Kısa Hastane Rotası:</b> ${r.hedef_ad} (Maliyet: ${r.maliyet}) • ${r.dugumler.join(' → ')}</span>`;
         for (let i = 0; i < r.dugumler.length - 1; i++) {
           const a = tumYerlesimler[r.dugumler[i]];
           const b = tumYerlesimler[r.dugumler[i + 1]];
@@ -1154,16 +1447,23 @@ def index():
     }
 
     async function yukleFiltreliYollar() {
-      const durum = encodeURIComponent(document.getElementById('yolDurumFilter').value);
-      const tip = encodeURIComponent(document.getElementById('yolTipFilter').value);
-      const bolge = encodeURIComponent(document.getElementById('yolBolgeFilter').value);
-      const res = await fetch(`/api/yollar?durum=${durum}&tip=${tip}&hava_bolgesi=${bolge}`);
-      const yollar = await res.json();
+      const durum = document.getElementById('yolDurumFilter').value;
+      const tip = document.getElementById('yolTipFilter').value;
+      const bolge = document.getElementById('yolBolgeFilter').value;
+      const saat = encodeURIComponent(saatSecici.value);
+
+      const riskRes = await fetch(`/api/risk?saat=${saat}`);
+      const riskData = await riskRes.json();
+      let yollar = riskData.yollar || [];
+
+      if (durum !== 'Tümü') yollar = yollar.filter(y => y.durum === durum);
+      if (tip !== 'Tümü') yollar = yollar.filter(y => y.tip === tip);
+      if (bolge !== 'Tümü') yollar = yollar.filter(y => y.hava_bolgesi === bolge);
 
       const div = document.getElementById('yolListe');
       div.innerHTML = yollar.map(y => `
         <div class="row-item" onclick="document.getElementById('seciliYolId').value='${y.id}'">
-          <span><b>${y.id}</b>: ${y.baslangic} ↔ ${y.bitis} (${y.tip}, ${y.uzunluk_km}km)</span>
+          <span><b>${y.id}</b>: ${y.baslangic} ↔ ${y.bitis} (${y.tip}, ${y.uzunluk_km}km, skor:${y.skor})</span>
           <span class="badge ${y.durum}">${y.durum}</span>
         </div>
       `).join('');
@@ -1209,7 +1509,7 @@ def index():
           opacity: y.durum === 'kapali' ? 0.95 : 0.85,
           dashArray: y.durum === 'riskli' ? '7, 6' : null
         })
-        .bindPopup(`<b>${y.id}</b> (${y.baslangic} ↔ ${y.bitis})<br/>Durum: <b>${y.durum}</b><br/>Tip: ${y.tip}<br/>Uzunluk: ${y.uzunluk_km} km<br/>Max Rakım: ${y.en_yuksek_rakim_m}m`)
+        .bindPopup(`<b>${y.id}</b> (${y.baslangic} ↔ ${y.bitis})<br/>Durum: <b>${y.durum}</b> (Skor: ${y.skor ?? '-'})<br/>Tip: ${y.tip}<br/>Uzunluk: ${y.uzunluk_km} km<br/>Max Rakım: ${y.en_yuksek_rakim_m}m`)
         .on('click', () => { document.getElementById('seciliYolId').value = y.id; })
         .addTo(layerGroup);
       }

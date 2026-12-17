@@ -1,0 +1,53 @@
+[
+  {
+    "saat": "07:00",
+    "beklenen_durum": "acik",
+    "beklenen_skor": 2,
+    "yol": "Y01"
+  },
+  {
+    "saat": "12:00",
+    "beklenen_skor": 3,
+    "yol": "Y09",
+    "beklenen_durum": "riskli"
+  },
+  {
+    "beklenen_durum": "riskli",
+    "beklenen_skor": 3,
+    "saat": "07:00",
+    "yol": "Y14"
+  },
+  {
+    "beklenen_skor": 4,
+    "saat": "01:00",
+    "beklenen_durum": "riskli",
+    "yol": "Y26"
+  },
+  {
+    "saat": "03:00",
+    "yol": "Y29",
+    "beklenen_skor": 6,
+    "beklenen_durum": "kapali"
+  },
+  {
+    "beklenen_maliyet": 17,
+    "saat": "07:00",
+    "beklenen_hedef": "MUT",
+    "arac": "4x4",
+    "sorgu": "K06 en yakın hastane",
+    "beklenen_yollar": [
+      "Y18",
+      "Y17"
+    ]
+  },
+  {
+    "sorgu": "K09 en yakın hastane",
+    "arac": "standart",
+    "beklenen_yollar": [
+      "Y21"
+    ],
+    "saat": "07:00",
+    "beklenen_maliyet": 9,
+    "beklenen_hedef": "TAT"
+  }
+]
