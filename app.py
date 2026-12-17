@@ -502,6 +502,166 @@ class DurumGuncelleIstegi(BaseModel):
     kim: str = "Yetkili"
     gerekce: str = "Saha bildirimi"
 
+import logging
+import os
+import re
+from fastapi import Header
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [AJAN] %(message)s")
+ajan_logger = logging.getLogger("kis_kalkani_ajan")
+
+CORE_API_KEY = os.getenv("CORE_API_KEY", "kiskalkani-anahtar-123")
+SON_BILINEN_AJAN_CEVAP: Optional[dict[str, Any]] = None
+
+
+class DogalDilSoruIstegi(BaseModel):
+    soru: str
+
+
+def _dogrula_anahtar(x_api_key: Optional[str]) -> None:
+    if x_api_key is not None and x_api_key != CORE_API_KEY:
+        raise HTTPException(status_code=401, detail="Geçersiz servis anahtarı")
+
+
+def _soruyu_cozumle(soru: str, yerlesimler: list[dict]) -> tuple[str, int, str]:
+    metin = soru.strip()
+
+    saat_match = re.search(r"\b(\d{1,2})[:.](\d{2})\b", metin) or re.search(
+        r"saat\s*(\d{1,2})", metin, flags=re.IGNORECASE
+    )
+    saat = int(saat_match.group(1)) if saat_match else 10
+    if not (0 <= saat <= 23):
+        saat = 10
+
+    arac = "standart" if "standart" in metin.lower() else "4x4"
+
+    kaynak_id = None
+    metin_kucuk = metin.lower()
+    for y in sorted(yerlesimler, key=lambda item: len(item.get("ad", "")), reverse=True):
+        ad = (y.get("ad") or "").strip()
+        if ad and ad.lower() in metin_kucuk:
+            kaynak_id = y["id"]
+            break
+
+    if not kaynak_id:
+        for y in yerlesimler:
+            if y.get("id", "").lower() in metin_kucuk:
+                kaynak_id = y["id"]
+                break
+
+    return kaynak_id or "K06", saat, arac
+
+
+def _cekirdek_motor_calistir(kaynak_id: str, saat: int, arac: str) -> dict[str, Any]:
+    conn = get_db()
+    try:
+        yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
+        y_map = {y["id"]: y for y in yerlesimler}
+        if kaynak_id not in y_map:
+            raise HTTPException(status_code=404, detail=f"Yerleşim bulunamadı: {kaynak_id}")
+
+        yollar_riskli = hesapla_tum_yol_riskleri(conn, saat)
+        rota_sonuc = hesapla_guvenli_rota(kaynak_id, y_map, yollar_riskli, arac_tipi=arac)
+    finally:
+        conn.close()
+
+    gerekceler: list[str] = []
+    secili_yol_idler = set(rota_sonuc.get("yollar") or [])
+
+    for y in yollar_riskli:
+        yid = y["id"]
+        durum = y["durum"]
+        skor = y["skor"]
+        if yid in secili_yol_idler or durum in {"riskli", "kapali"}:
+            neden = []
+            if y.get("manuel_durum") == "kapali":
+                neden.append("manuel kapalı")
+            elif y.get("manuel_durum") == "riskli":
+                neden.append("manuel riskli")
+            if float(y.get("en_yuksek_rakim_m") or 0) >= 1800:
+                neden.append(f"rakım {int(y['en_yuksek_rakim_m'])}m")
+            detay = f" ({', '.join(neden)})" if neden else ""
+            gerekceler.append(f"{yid} {durum} (skor {skor}){detay}")
+
+    return {
+        "kaynak_id": kaynak_id,
+        "kaynak_ad": y_map[kaynak_id]["ad"],
+        "saat": saat,
+        "arac": arac,
+        "rota_sonuc": rota_sonuc,
+        "gerekce": gerekceler[:8],
+    }
+
+
+@app.post("/soru")
+@app.post("/api/ajan/soru")
+def karar_ajani_soru(
+    body: DogalDilSoruIstegi,
+    x_api_key: Optional[str] = Header(default=None),
+):
+    global SON_BILINEN_AJAN_CEVAP
+    _dogrula_anahtar(x_api_key)
+
+    ajan_logger.info("Adım 1/4: Doğal dil sorusu alındı -> %s", body.soru)
+
+    conn = get_db()
+    yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
+    conn.close()
+
+    kaynak_id, saat, arac = _soruyu_cozumle(body.soru, yerlesimler)
+    ajan_logger.info(
+        "Adım 2/4: Parametreler çözümlendi -> kaynak=%s, saat=%02d:00, arac=%s",
+        kaynak_id,
+        saat,
+        arac,
+    )
+
+    try:
+        ajan_logger.info("Adım 3/4: Çekirdek risk ve rota motoru çağrılıyor...")
+        motor = _cekirdek_motor_calistir(kaynak_id, saat, arac)
+        rota_sonuc = motor["rota_sonuc"]
+
+        if rota_sonuc.get("ulasim"):
+            hastane_ad = rota_sonuc["hedef_ad"]
+            maliyet = rota_sonuc["maliyet"]
+            cevap_metni = f"{hastane_ad}, {maliyet} birim maliyetle ulaşılır."
+            rota_listesi = rota_sonuc.get("yollar", [])
+        else:
+            cevap_metni = f"{motor['kaynak_ad']} için uygun rota bulunamadı (ULAŞILAMAZ)."
+            rota_listesi = []
+
+        yanit = {
+            "soru": body.soru,
+            "cevap": cevap_metni,
+            "rota": rota_listesi,
+            "gerekce": motor["gerekce"],
+            "hava_verisi": "guncel",
+        }
+        SON_BILINEN_AJAN_CEVAP = yanit
+        ajan_logger.info("Adım 4/4: Güncel yanıt üretildi.")
+        return yanit
+
+    except Exception as exc:
+        ajan_logger.warning(
+            "Hava/motor verisi alınamadı (%s). Son bilinen veriye geçiliyor.", exc
+        )
+        if SON_BILINEN_AJAN_CEVAP is not None:
+            yedek = dict(SON_BILINEN_AJAN_CEVAP)
+            yedek["soru"] = body.soru
+            yedek["hava_verisi"] = "son_bilinen"
+            yedek["cevap"] = (
+                f"{yedek['cevap']} (Not: Güncel hava verisi alınamadığı için son bilinen veri kullanıldı.)"
+            )
+            ajan_logger.info("Adım 4/4: Son bilinen veri ile yanıt döndürüldü.")
+            return yedek
+
+        return {
+            "soru": body.soru,
+            "cevap": "Hava verisine şu an ulaşılamıyor ve kayıtlı son bilinen veri bulunmuyor.",
+            "rota": [],
+            "gerekce": [f"Hava/motor verisi alınamadı: {exc}"],
+            "hava_verisi": "son_bilinen",
+        }
 
 @app.get("/hava")
 def get_hava(ilce: str = Query(...), saat: str = Query(...)):
@@ -774,7 +934,171 @@ def list_gecmis(yol_id: Optional[str] = None):
         ]
     conn.close()
     return rows
+import logging
+import os
+import re
+from fastapi import Header
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [AJAN] %(message)s")
+ajan_logger = logging.getLogger("kis_kalkani_ajan")
+
+CORE_API_KEY = os.getenv("CORE_API_KEY", "kiskalkani-anahtar-123")
+SON_BILINEN_AJAN_CEVAP: Optional[dict[str, Any]] = None
+
+
+class DogalDilSoruIstegi(BaseModel):
+    soru: str
+
+
+def _dogrula_anahtar(x_api_key: Optional[str]) -> None:
+    if x_api_key is not None and x_api_key != CORE_API_KEY:
+        raise HTTPException(status_code=401, detail="Geçersiz servis anahtarı")
+
+
+def _soruyu_cozumle(soru: str, yerlesimler: list[dict]) -> tuple[str, int, str]:
+    metin = soru.strip()
+
+    saat_match = re.search(r"\b(\d{1,2})[:.](\d{2})\b", metin) or re.search(
+        r"saat\s*(\d{1,2})", metin, flags=re.IGNORECASE
+    )
+    saat = int(saat_match.group(1)) if saat_match else 10
+    if not (0 <= saat <= 23):
+        saat = 10
+
+    arac = "standart" if "standart" in metin.lower() else "4x4"
+
+    kaynak_id = None
+    metin_kucuk = metin.lower()
+    for y in sorted(yerlesimler, key=lambda item: len(item.get("ad", "")), reverse=True):
+        ad = (y.get("ad") or "").strip()
+        if ad and ad.lower() in metin_kucuk:
+            kaynak_id = y["id"]
+            break
+
+    if not kaynak_id:
+        for y in yerlesimler:
+            if y.get("id", "").lower() in metin_kucuk:
+                kaynak_id = y["id"]
+                break
+
+    return kaynak_id or "K06", saat, arac
+
+
+def _cekirdek_motor_calistir(kaynak_id: str, saat: int, arac: str) -> dict[str, Any]:
+    conn = get_db()
+    try:
+        yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
+        y_map = {y["id"]: y for y in yerlesimler}
+        if kaynak_id not in y_map:
+            raise HTTPException(status_code=404, detail=f"Yerleşim bulunamadı: {kaynak_id}")
+
+        yollar_riskli = hesapla_tum_yol_riskleri(conn, saat)
+        rota_sonuc = hesapla_guvenli_rota(kaynak_id, y_map, yollar_riskli, arac_tipi=arac)
+    finally:
+        conn.close()
+
+    gerekceler: list[str] = []
+    secili_yol_idler = set(rota_sonuc.get("yollar") or [])
+
+    for y in yollar_riskli:
+        yid = y["id"]
+        durum = y["durum"]
+        skor = y["skor"]
+        if yid in secili_yol_idler or durum in {"riskli", "kapali"}:
+            neden = []
+            if y.get("manuel_durum") == "kapali":
+                neden.append("manuel kapalı")
+            elif y.get("manuel_durum") == "riskli":
+                neden.append("manuel riskli")
+            if float(y.get("en_yuksek_rakim_m") or 0) >= 1800:
+                neden.append(f"rakım {int(y['en_yuksek_rakim_m'])}m")
+            detay = f" ({', '.join(neden)})" if neden else ""
+            gerekceler.append(f"{yid} {durum} (skor {skor}){detay}")
+
+    return {
+        "kaynak_id": kaynak_id,
+        "kaynak_ad": y_map[kaynak_id]["ad"],
+        "saat": saat,
+        "arac": arac,
+        "rota_sonuc": rota_sonuc,
+        "gerekce": gerekceler[:8],
+    }
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "kis-kalkani"}
+
+
+@app.post("/soru")
+@app.post("/api/ajan/soru")
+def karar_ajani_soru(
+    body: DogalDilSoruIstegi,
+    x_api_key: Optional[str] = Header(default=None),
+):
+    global SON_BILINEN_AJAN_CEVAP
+    _dogrula_anahtar(x_api_key)
+
+    ajan_logger.info("Adım 1/4: Doğal dil sorusu alındı -> %s", body.soru)
+
+    conn = get_db()
+    yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
+    conn.close()
+
+    kaynak_id, saat, arac = _soruyu_cozumle(body.soru, yerlesimler)
+    ajan_logger.info(
+        "Adım 2/4: Parametreler çözümlendi -> kaynak=%s, saat=%02d:00, arac=%s",
+        kaynak_id,
+        saat,
+        arac,
+    )
+
+    try:
+        ajan_logger.info("Adım 3/4: Çekirdek risk ve rota motoru çağrılıyor...")
+        motor = _cekirdek_motor_calistir(kaynak_id, saat, arac)
+        rota_sonuc = motor["rota_sonuc"]
+
+        if rota_sonuc.get("ulasim"):
+            hastane_ad = rota_sonuc["hedef_ad"]
+            maliyet = rota_sonuc["maliyet"]
+            cevap_metni = f"{hastane_ad}, {maliyet} birim maliyetle ulaşılır."
+            rota_listesi = rota_sonuc.get("yollar", [])
+        else:
+            cevap_metni = f"{motor['kaynak_ad']} için uygun rota bulunamadı (ULAŞILAMAZ)."
+            rota_listesi = []
+
+        yanit = {
+            "soru": body.soru,
+            "cevap": cevap_metni,
+            "rota": rota_listesi,
+            "gerekce": motor["gerekce"],
+            "hava_verisi": "guncel",
+        }
+        SON_BILINEN_AJAN_CEVAP = yanit
+        ajan_logger.info("Adım 4/4: Güncel yanıt üretildi.")
+        return yanit
+
+    except Exception as exc:
+        ajan_logger.warning(
+            "Hava/motor verisi alınamadı (%s). Son bilinen veriye geçiliyor.", exc
+        )
+        if SON_BILINEN_AJAN_CEVAP is not None:
+            yedek = dict(SON_BILINEN_AJAN_CEVAP)
+            yedek["soru"] = body.soru
+            yedek["hava_verisi"] = "son_bilinen"
+            yedek["cevap"] = (
+                f"{yedek['cevap']} (Not: Güncel hava verisi alınamadığı için son bilinen veri kullanıldı.)"
+            )
+            ajan_logger.info("Adım 4/4: Son bilinen veri ile yanıt döndürüldü.")
+            return yedek
+
+        return {
+            "soru": body.soru,
+            "cevap": "Hava verisine şu an ulaşılamıyor ve kayıtlı son bilinen veri bulunmuyor.",
+            "rota": [],
+            "gerekce": [f"Hava/motor verisi alınamadı: {exc}"],
+            "hava_verisi": "son_bilinen",
+        }
 
 @app.get("/", response_class=HTMLResponse)
 def index():
