@@ -1,0 +1,19 @@
+{
+  "soru": "Saat 10:00'da Taşlıyamaç'tan ambulans çıkarsa hangi hastaneye gider, hangi yoldan?",
+  "cevap": "Mutki, 17.0 birim maliyetle ulaşılır.",
+  "rota": [
+    "Y18",
+    "Y17"
+  ],
+  "gerekce": [
+    "Y08 kapali (skor 1) (manuel kapalı)",
+    "Y09 riskli (skor 3) (rakım 1900m)",
+    "Y10 riskli (skor 4) (rakım 2080m)",
+    "Y11 kapali (skor 3) (manuel kapalı, rakım 1950m)",
+    "Y12 riskli (skor 4) (rakım 2010m)",
+    "Y14 kapali (skor 3) (manuel kapalı, rakım 1920m)",
+    "Y16 riskli (skor 4) (rakım 1910m)",
+    "Y17 acik (skor 1)"
+  ],
+  "hava_verisi": "guncel"
+}
