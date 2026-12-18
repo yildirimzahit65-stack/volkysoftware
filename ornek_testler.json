@@ -1,53 +1,48 @@
 [
   {
+    "yol": "Y01",
     "saat": "07:00",
-    "beklenen_durum": "acik",
     "beklenen_skor": 2,
-    "yol": "Y01"
+    "beklenen_durum": "acik"
   },
   {
+    "yol": "Y09",
     "saat": "12:00",
     "beklenen_skor": 3,
-    "yol": "Y09",
     "beklenen_durum": "riskli"
   },
   {
-    "beklenen_durum": "riskli",
-    "beklenen_skor": 3,
+    "yol": "Y14",
     "saat": "07:00",
-    "yol": "Y14"
+    "beklenen_skor": 3,
+    "beklenen_durum": "riskli"
   },
   {
-    "beklenen_skor": 4,
+    "yol": "Y26",
     "saat": "01:00",
-    "beklenen_durum": "riskli",
-    "yol": "Y26"
-  },
-  {
-    "saat": "03:00",
-    "yol": "Y29",
-    "beklenen_skor": 6,
+    "beklenen_skor": 5,
     "beklenen_durum": "kapali"
   },
   {
-    "beklenen_maliyet": 17,
+    "yol": "Y29",
+    "saat": "03:00",
+    "beklenen_skor": 7,
+    "beklenen_durum": "kapali"
+  },
+  {
+    "sorgu": "K06 en yakın hastane",
+    "arac": "4x4",
     "saat": "07:00",
     "beklenen_hedef": "MUT",
-    "arac": "4x4",
-    "sorgu": "K06 en yakın hastane",
-    "beklenen_yollar": [
-      "Y18",
-      "Y17"
-    ]
+    "beklenen_yollar": ["Y18", "Y17"],
+    "beklenen_maliyet": 17
   },
   {
     "sorgu": "K09 en yakın hastane",
     "arac": "standart",
-    "beklenen_yollar": [
-      "Y21"
-    ],
     "saat": "07:00",
-    "beklenen_maliyet": 9,
-    "beklenen_hedef": "TAT"
+    "beklenen_hedef": "TAT",
+    "beklenen_yollar": ["Y21"],
+    "beklenen_maliyet": 9
   }
 ]

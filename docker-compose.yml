@@ -1,0 +1,61 @@
+services:
+  cekirdek:
+    build:
+      context: .
+      dockerfile: cekirdek/Dockerfile
+    environment:
+      CORE_API_KEY: ${CORE_API_KEY:-dev-local-kiskalkani}
+      KIS_KALKANI_DB: /data/kis_kalkani.db
+    volumes:
+      - kiskalkani-data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  ajan:
+    build:
+      context: .
+      dockerfile: ajan/Dockerfile
+    environment:
+      CORE_URL: http://cekirdek:8000
+      CORE_API_KEY: ${CORE_API_KEY:-dev-local-kiskalkani}
+    ports:
+      - "8001:8001"
+    depends_on:
+      cekirdek:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  arayuz:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      CORE_API_KEY: ${CORE_API_KEY:-dev-local-kiskalkani}
+      KIS_KALKANI_DB: /data/kis_kalkani.db
+    volumes:
+      - kiskalkani-data:/data
+    ports:
+      - "8080:8002"
+    depends_on:
+      cekirdek:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  kiskalkani-data:

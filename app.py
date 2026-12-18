@@ -2,16 +2,21 @@ from collections import deque
 from datetime import datetime, timezone
 import heapq
 import json
+import logging
+import os
+import re
 from pathlib import Path
 import sqlite3
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+from cekirdek.validation import validate_dataset
+
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "kis_kalkani.db"
+DB_PATH = Path(os.getenv("KIS_KALKANI_DB", str(BASE_DIR / "kis_kalkani.db")))
 YERLESIMLER_PATH = BASE_DIR / "yerlesimler.json"
 YOLLAR_PATH = BASE_DIR / "yollar.json"
 HAVA_PATH = BASE_DIR / "hava.json"
@@ -25,118 +30,95 @@ app = FastAPI(title="Kış Kalkanı v3.0 — Bitlis AKOM Kriz & Operasyon Merkez
 
 
 def get_db() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def init_db_and_seed() -> None:
+DATA_IMPORT_REPORT: list[dict[str, str]] = []
+
+
+def init_db_and_seed() -> list[dict[str, str]]:
+    """Create tables and seed valid records, reporting malformed data instead of crashing."""
+    global DATA_IMPORT_REPORT
+    DATA_IMPORT_REPORT = []
     conn = get_db()
-    cur = conn.cursor()
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS yerlesimler (
-            id TEXT PRIMARY KEY,
-            ad TEXT NOT NULL,
-            tur TEXT NOT NULL,
-            ilce TEXT NOT NULL,
-            rakim_m INTEGER NOT NULL,
-            lat REAL NOT NULL,
-            lon REAL NOT NULL,
-            hastane INTEGER NOT NULL DEFAULT 0,
-            nufus INTEGER
-        )
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS yollar (
-            id TEXT PRIMARY KEY,
-            baslangic TEXT NOT NULL,
-            bitis TEXT NOT NULL,
-            uzunluk_km REAL NOT NULL,
-            tip TEXT NOT NULL,
-            en_yuksek_rakim_m INTEGER NOT NULL,
-            hava_bolgesi TEXT NOT NULL,
-            durum TEXT NOT NULL
-        )
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS yol_durum_gecmisi (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            yol_id TEXT NOT NULL,
-            kim TEXT NOT NULL,
-            ne_zaman TEXT NOT NULL,
-            eski_durum TEXT NOT NULL,
-            yeni_durum TEXT NOT NULL,
+    try:
+        cur = conn.cursor()
+        cur.execute("""CREATE TABLE IF NOT EXISTS yerlesimler (
+            id TEXT PRIMARY KEY, ad TEXT NOT NULL, tur TEXT NOT NULL, ilce TEXT NOT NULL,
+            rakim_m INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+            hastane INTEGER NOT NULL DEFAULT 0, nufus INTEGER
+        )""")
+        cur.execute("""CREATE TABLE IF NOT EXISTS yollar (
+            id TEXT PRIMARY KEY, baslangic TEXT NOT NULL, bitis TEXT NOT NULL,
+            uzunluk_km REAL NOT NULL, tip TEXT NOT NULL, en_yuksek_rakim_m INTEGER NOT NULL,
+            hava_bolgesi TEXT NOT NULL, durum TEXT NOT NULL
+        )""")
+        cur.execute("""CREATE TABLE IF NOT EXISTS yol_durum_gecmisi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, yol_id TEXT NOT NULL, kim TEXT NOT NULL,
+            ne_zaman TEXT NOT NULL, eski_durum TEXT NOT NULL, yeni_durum TEXT NOT NULL,
             gerekce TEXT NOT NULL
-        )
-    """)
+        )""")
 
-    cur.execute("SELECT COUNT(*) AS cnt FROM yerlesimler")
-    if cur.fetchone()["cnt"] == 0 and YERLESIMLER_PATH.exists():
-        data = json.loads(YERLESIMLER_PATH.read_text(encoding="utf-8"))
-        for m in data.get("merkezler", []):
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO yerlesimler
-                (id, ad, tur, ilce, rakim_m, lat, lon, hastane, nufus)
-                VALUES (?, ?, 'merkez', ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    m["id"],
-                    m["ad"],
-                    m["ilce"],
-                    m["rakim_m"],
-                    m["lat"],
-                    m["lon"],
-                    1 if m.get("hastane") else 0,
-                    m.get("nufus"),
-                ),
-            )
-        for k in data.get("koyler", []):
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO yerlesimler
-                (id, ad, tur, ilce, rakim_m, lat, lon, hastane, nufus)
-                VALUES (?, ?, 'koy', ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    k["id"],
-                    k["ad"],
-                    k["ilce"],
-                    k["rakim_m"],
-                    k["lat"],
-                    k["lon"],
-                    1 if k.get("hastane") else 0,
-                    k.get("nufus"),
-                ),
-            )
+        place_count = cur.execute("SELECT COUNT(*) FROM yerlesimler").fetchone()[0]
+        if place_count == 0:
+            try:
+                place_data = json.loads(YERLESIMLER_PATH.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                place_data = {}
+                DATA_IMPORT_REPORT.append({"record_id": "yerlesimler", "code": "invalid_json", "issue": str(exc)})
+            place_issues = validate_dataset(place_data, [])
+            DATA_IMPORT_REPORT.extend(place_issues)
+            invalid_place_ids = {item["record_id"] for item in place_issues}
+            if isinstance(place_data, dict):
+                for collection, kind in (("merkezler", "merkez"), ("koyler", "koy")):
+                    records = place_data.get(collection, [])
+                    if not isinstance(records, list):
+                        continue
+                    for record in records:
+                        if not isinstance(record, dict) or str(record.get("id") or f"{collection}") in invalid_place_ids:
+                            continue
+                        cur.execute(
+                            """INSERT OR IGNORE INTO yerlesimler
+                               (id, ad, tur, ilce, rakim_m, lat, lon, hastane, nufus)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            (record["id"], record["ad"], kind, record["ilce"], record["rakim_m"],
+                             record["lat"], record["lon"], int(bool(record.get("hastane"))), record.get("nufus")),
+                        )
 
-    cur.execute("SELECT COUNT(*) AS cnt FROM yollar")
-    if cur.fetchone()["cnt"] == 0 and YOLLAR_PATH.exists():
-        yollar_data = json.loads(YOLLAR_PATH.read_text(encoding="utf-8"))
-        for y in yollar_data:
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO yollar
-                (id, baslangic, bitis, uzunluk_km, tip, en_yuksek_rakim_m, hava_bolgesi, durum)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    y["id"],
-                    y["baslangic"],
-                    y["bitis"],
-                    y["uzunluk_km"],
-                    y["tip"],
-                    y["en_yuksek_rakim_m"],
-                    y["hava_bolgesi"],
-                    y["durum"],
-                ),
-            )
+        road_count = cur.execute("SELECT COUNT(*) FROM yollar").fetchone()[0]
+        if road_count == 0:
+            try:
+                road_data = json.loads(YOLLAR_PATH.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                road_data = []
+                DATA_IMPORT_REPORT.append({"record_id": "yollar", "code": "invalid_json", "issue": str(exc)})
+            seeded_places = [dict(row) for row in cur.execute("SELECT * FROM yerlesimler").fetchall()]
+            validation_places = {
+                "merkezler": [row for row in seeded_places if row["tur"] == "merkez"],
+                "koyler": [row for row in seeded_places if row["tur"] == "koy"],
+            }
+            road_issues = validate_dataset(validation_places, road_data)
+            DATA_IMPORT_REPORT.extend(road_issues)
+            invalid_road_ids = {item["record_id"] for item in road_issues}
+            if isinstance(road_data, list):
+                for road in road_data:
+                    if not isinstance(road, dict) or str(road.get("id") or "yollar") in invalid_road_ids:
+                        continue
+                    cur.execute(
+                        """INSERT OR IGNORE INTO yollar
+                           (id, baslangic, bitis, uzunluk_km, tip, en_yuksek_rakim_m, hava_bolgesi, durum)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (road["id"], road["baslangic"], road["bitis"], road["uzunluk_km"],
+                         road["tip"], road["en_yuksek_rakim_m"], road["hava_bolgesi"], road["durum"]),
+                    )
 
-    conn.commit()
-    conn.close()
+        conn.commit()
+        return list(DATA_IMPORT_REPORT)
+    finally:
+        conn.close()
 
 
 # --- MODÜL 2: HAVA, RİSK MOTORU VE ROTA ---
@@ -227,6 +209,7 @@ def hesapla_yol_riski(
     yol: dict,
     hava: dict,
     manuel_durum: Optional[str] = None,
+    saat: Any = None,
 ) -> dict:
     tip = (yol.get("tip") or "").lower()
     tip_puan = {"asfalt": 0, "stabilize": 1, "toprak": 2}.get(tip, 0)
@@ -255,7 +238,15 @@ def hesapla_yol_riski(
     sicaklik_c = float(hava.get("sicaklik_c", 0) or 0)
     buz_puan = 1 if sicaklik_c <= -10 else 0
 
+    s4_gece_puani = 0
+    if saat is not None:
+        h = _saat_int(saat)
+        if (h >= 22 or h < 6) and rakim_m >= 1800:
+            s4_gece_puani = 1
+
+    s4_camur_puani = 1 if tip == "toprak" and sicaklik_c > 0 else 0
     skor = tip_puan + kar_puan + ruzgar_puan + rakim_puan + buz_puan
+    skor += s4_gece_puani + s4_camur_puani
 
     if skor >= 5:
         hesaplanan_durum = "kapali"
@@ -281,9 +272,15 @@ def hesapla_yol_riski(
 
 
 def _son_manuel_durumlar(conn: sqlite3.Connection) -> dict[str, str]:
+    reset_row = conn.execute(
+        "SELECT COALESCE(MAX(id), 0) AS reset_id FROM yol_durum_gecmisi WHERE yol_id = 'TÜMÜ'"
+    ).fetchone()
+    reset_id = int(reset_row["reset_id"] or 0)
     gecmis = [
         dict(r)
-        for r in conn.execute("SELECT * FROM yol_durum_gecmisi ORDER BY id DESC").fetchall()
+        for r in conn.execute(
+            "SELECT * FROM yol_durum_gecmisi WHERE id > ? ORDER BY id DESC", (reset_id,)
+        ).fetchall()
     ]
     son_kayit: dict[str, str] = {}
     for g in gecmis:
@@ -308,7 +305,12 @@ def hesapla_tum_yol_riskleri(
     sonuc = []
     for yol in yollar:
         hava = get_hava_verisi(yol["hava_bolgesi"], h, data)
-        risk = hesapla_yol_riski(yol, hava, manuel_durum=manuel_map.get(yol["id"]))
+        risk = hesapla_yol_riski(
+            yol,
+            hava,
+            manuel_durum=manuel_map.get(yol["id"]),
+            saat=h,
+        )
         sonuc.append({
             **yol,
             "saat": h,
@@ -501,167 +503,6 @@ class DurumGuncelleIstegi(BaseModel):
     durum: str
     kim: str = "Yetkili"
     gerekce: str = "Saha bildirimi"
-
-import logging
-import os
-import re
-from fastapi import Header
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [AJAN] %(message)s")
-ajan_logger = logging.getLogger("kis_kalkani_ajan")
-
-CORE_API_KEY = os.getenv("CORE_API_KEY", "kiskalkani-anahtar-123")
-SON_BILINEN_AJAN_CEVAP: Optional[dict[str, Any]] = None
-
-
-class DogalDilSoruIstegi(BaseModel):
-    soru: str
-
-
-def _dogrula_anahtar(x_api_key: Optional[str]) -> None:
-    if x_api_key is not None and x_api_key != CORE_API_KEY:
-        raise HTTPException(status_code=401, detail="Geçersiz servis anahtarı")
-
-
-def _soruyu_cozumle(soru: str, yerlesimler: list[dict]) -> tuple[str, int, str]:
-    metin = soru.strip()
-
-    saat_match = re.search(r"\b(\d{1,2})[:.](\d{2})\b", metin) or re.search(
-        r"saat\s*(\d{1,2})", metin, flags=re.IGNORECASE
-    )
-    saat = int(saat_match.group(1)) if saat_match else 10
-    if not (0 <= saat <= 23):
-        saat = 10
-
-    arac = "standart" if "standart" in metin.lower() else "4x4"
-
-    kaynak_id = None
-    metin_kucuk = metin.lower()
-    for y in sorted(yerlesimler, key=lambda item: len(item.get("ad", "")), reverse=True):
-        ad = (y.get("ad") or "").strip()
-        if ad and ad.lower() in metin_kucuk:
-            kaynak_id = y["id"]
-            break
-
-    if not kaynak_id:
-        for y in yerlesimler:
-            if y.get("id", "").lower() in metin_kucuk:
-                kaynak_id = y["id"]
-                break
-
-    return kaynak_id or "K06", saat, arac
-
-
-def _cekirdek_motor_calistir(kaynak_id: str, saat: int, arac: str) -> dict[str, Any]:
-    conn = get_db()
-    try:
-        yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
-        y_map = {y["id"]: y for y in yerlesimler}
-        if kaynak_id not in y_map:
-            raise HTTPException(status_code=404, detail=f"Yerleşim bulunamadı: {kaynak_id}")
-
-        yollar_riskli = hesapla_tum_yol_riskleri(conn, saat)
-        rota_sonuc = hesapla_guvenli_rota(kaynak_id, y_map, yollar_riskli, arac_tipi=arac)
-    finally:
-        conn.close()
-
-    gerekceler: list[str] = []
-    secili_yol_idler = set(rota_sonuc.get("yollar") or [])
-
-    for y in yollar_riskli:
-        yid = y["id"]
-        durum = y["durum"]
-        skor = y["skor"]
-        if yid in secili_yol_idler or durum in {"riskli", "kapali"}:
-            neden = []
-            if y.get("manuel_durum") == "kapali":
-                neden.append("manuel kapalı")
-            elif y.get("manuel_durum") == "riskli":
-                neden.append("manuel riskli")
-            if float(y.get("en_yuksek_rakim_m") or 0) >= 1800:
-                neden.append(f"rakım {int(y['en_yuksek_rakim_m'])}m")
-            detay = f" ({', '.join(neden)})" if neden else ""
-            gerekceler.append(f"{yid} {durum} (skor {skor}){detay}")
-
-    return {
-        "kaynak_id": kaynak_id,
-        "kaynak_ad": y_map[kaynak_id]["ad"],
-        "saat": saat,
-        "arac": arac,
-        "rota_sonuc": rota_sonuc,
-        "gerekce": gerekceler[:8],
-    }
-
-
-@app.post("/soru")
-@app.post("/api/ajan/soru")
-def karar_ajani_soru(
-    body: DogalDilSoruIstegi,
-    x_api_key: Optional[str] = Header(default=None),
-):
-    global SON_BILINEN_AJAN_CEVAP
-    _dogrula_anahtar(x_api_key)
-
-    ajan_logger.info("Adım 1/4: Doğal dil sorusu alındı -> %s", body.soru)
-
-    conn = get_db()
-    yerlesimler = [dict(r) for r in conn.execute("SELECT * FROM yerlesimler").fetchall()]
-    conn.close()
-
-    kaynak_id, saat, arac = _soruyu_cozumle(body.soru, yerlesimler)
-    ajan_logger.info(
-        "Adım 2/4: Parametreler çözümlendi -> kaynak=%s, saat=%02d:00, arac=%s",
-        kaynak_id,
-        saat,
-        arac,
-    )
-
-    try:
-        ajan_logger.info("Adım 3/4: Çekirdek risk ve rota motoru çağrılıyor...")
-        motor = _cekirdek_motor_calistir(kaynak_id, saat, arac)
-        rota_sonuc = motor["rota_sonuc"]
-
-        if rota_sonuc.get("ulasim"):
-            hastane_ad = rota_sonuc["hedef_ad"]
-            maliyet = rota_sonuc["maliyet"]
-            cevap_metni = f"{hastane_ad}, {maliyet} birim maliyetle ulaşılır."
-            rota_listesi = rota_sonuc.get("yollar", [])
-        else:
-            cevap_metni = f"{motor['kaynak_ad']} için uygun rota bulunamadı (ULAŞILAMAZ)."
-            rota_listesi = []
-
-        yanit = {
-            "soru": body.soru,
-            "cevap": cevap_metni,
-            "rota": rota_listesi,
-            "gerekce": motor["gerekce"],
-            "hava_verisi": "guncel",
-        }
-        SON_BILINEN_AJAN_CEVAP = yanit
-        ajan_logger.info("Adım 4/4: Güncel yanıt üretildi.")
-        return yanit
-
-    except Exception as exc:
-        ajan_logger.warning(
-            "Hava/motor verisi alınamadı (%s). Son bilinen veriye geçiliyor.", exc
-        )
-        if SON_BILINEN_AJAN_CEVAP is not None:
-            yedek = dict(SON_BILINEN_AJAN_CEVAP)
-            yedek["soru"] = body.soru
-            yedek["hava_verisi"] = "son_bilinen"
-            yedek["cevap"] = (
-                f"{yedek['cevap']} (Not: Güncel hava verisi alınamadığı için son bilinen veri kullanıldı.)"
-            )
-            ajan_logger.info("Adım 4/4: Son bilinen veri ile yanıt döndürüldü.")
-            return yedek
-
-        return {
-            "soru": body.soru,
-            "cevap": "Hava verisine şu an ulaşılamıyor ve kayıtlı son bilinen veri bulunmuyor.",
-            "rota": [],
-            "gerekce": [f"Hava/motor verisi alınamadı: {exc}"],
-            "hava_verisi": "son_bilinen",
-        }
 
 @app.get("/hava")
 def get_hava(ilce: str = Query(...), saat: str = Query(...)):
@@ -934,15 +775,10 @@ def list_gecmis(yol_id: Optional[str] = None):
         ]
     conn.close()
     return rows
-import logging
-import os
-import re
-from fastapi import Header
-
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [AJAN] %(message)s")
 ajan_logger = logging.getLogger("kis_kalkani_ajan")
 
-CORE_API_KEY = os.getenv("CORE_API_KEY", "kiskalkani-anahtar-123")
+CORE_API_KEY = os.getenv("CORE_API_KEY", "dev-local-kiskalkani")
 SON_BILINEN_AJAN_CEVAP: Optional[dict[str, Any]] = None
 
 
@@ -951,7 +787,7 @@ class DogalDilSoruIstegi(BaseModel):
 
 
 def _dogrula_anahtar(x_api_key: Optional[str]) -> None:
-    if x_api_key is not None and x_api_key != CORE_API_KEY:
+    if not x_api_key or x_api_key != CORE_API_KEY:
         raise HTTPException(status_code=401, detail="Geçersiz servis anahtarı")
 
 
@@ -981,7 +817,9 @@ def _soruyu_cozumle(soru: str, yerlesimler: list[dict]) -> tuple[str, int, str]:
                 kaynak_id = y["id"]
                 break
 
-    return kaynak_id or "K06", saat, arac
+    if not kaynak_id:
+        raise HTTPException(status_code=422, detail="Soruda tanınan bir yerleşim adı veya ID bulunamadı.")
+    return kaynak_id, saat, arac
 
 
 def _cekirdek_motor_calistir(kaynak_id: str, saat: int, arac: str) -> dict[str, Any]:

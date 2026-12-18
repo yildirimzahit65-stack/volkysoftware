@@ -1,89 +1,131 @@
-# Kış Kalkanı v3.0 — Bitlis AKOM Kriz & Operasyon Merkezi
+# Kış Kalkanı — Bitlis AKOM Karar Destek Sistemi
 
-Bitlis ili ve ilçelerindeki köy/merkez yerleşimlerinin yol durumlarını, saatlik hava verisine bağlı risk skorlarını, hastane erişim analizlerini, fırtına senaryolarını (**S1**, **S4**) ve doğal dil tabanlı karar ajanını (**Modül 3**) tek bir FastAPI uygulamasında birleştiren afet koordinasyon sistemidir.
+Kış Kalkanı, Bitlis yerleşim ve yol ağını SQLite'ta tutar; saatlik hava verisi ve yol özellikleriyle risk hesaplar, hastaneye güvenli rotayı bulur. Sayısal kararlar deterministik çekirdek motorunda hesaplanır. Proje Modül 1–3, S1, S3, S4 ve S5 kapsamını içerir.
 
-## Özellikler
+## Mimari
 
-- **İnteraktif Harita (Leaflet + OpenStreetMap):** Koyu/açık harita temaları, yol durum renklendirmesi (`acik`, `riskli`, `kapali`), OSRM tabanlı gerçek yol çizimi (düz çizgi fallback destekli).
-- **Veri ve Durum Yönetimi (Modül 1):** SQLite (`kis_kalkani.db`) üzerinde yerleşim, yol ve değişiklik geçmişi (Audit Log) yönetimi; filtreleme, sıralama ve `400`/`404` hata kontrolü.
-- **Hava, Risk Motoru ve Rota (Modül 2 & S4):** `hava.json` üzerinden saatlik kar, rüzgar, sıcaklık, tip, rakım, **S4 gece kuralı** (`22:00–06:00` ve rakım $\ge 1800\text{ m}$ için $+1$) ve **S4 çamur kuralı** (toprak yol ve sıcaklık $> 0^\circ\text{C}$ için $+1$) hesaplamaları; `standart` ve `4x4` ambulans için Dijkstra tabanlı en kısa hastane rotası.
-- **Karar Ajanı (Modül 3):** Doğal dildeki Türkçe soruları çözümleyip çekirdek risk/rota motorunu çağıran, adım adım loglama yapan ve hava verisi alınamadığında çökmeden `"son_bilinen"` veriye düşen `/soru` ve `/api/ajan/soru` uç noktaları.
+- `cekirdek/`: Kimlik doğrulamalı FastAPI çekirdek servisi; veri, risk, rota ve S1 operasyon uçları.
+- `ajan/`: Doğal dil sorusunu yerleşim/saat/araç bilgisine dönüştürür ve sonucu HTTP üzerinden çekirdekten alır.
+- `app.py`: Compose içindeki harita arayüzü ve tek süreçli yerel geliştirme uyumluluğu.
+- `cekirdek/validation.py`: Kirli yerleşim/yol verisini çökmeden doğrular ve kayıt bazında sorun döndürür.
+- `tests/`: `unittest` tabanlı risk, rota, S1, S4, içe aktarma ve servis testleri.
 
-## Kurulum ve Çalıştırma
+## Hızlı başlatma
 
-### Gereksinimler
-- Python 3.9+
-- Bağımlılıklar: `fastapi`, `uvicorn`, `pydantic`
-
-### Kurulum
-```bash
-pip install fastapi uvicorn pydantic
-```
-
-### Çalıştırma
-Proje ana klasöründe aşağıdaki komutu çalıştırın:
+Docker ve Docker Compose v2 kurulu olmalıdır:
 
 ```bash
-python -m uvicorn app:app --reload --port 8000
+docker compose up --build
 ```
 
-Uygulama çalıştıktan sonra tarayıcıda aşağıdaki adresleri açabilirsiniz:
-- **Web Arayüzü:** `http://127.0.0.1:8000`
-- **API Dokümantasyonu (Swagger):** `http://127.0.0.1:8000/docs`
-- **Sağlık Kontrolü:** `http://127.0.0.1:8000/health`
+- Harita arayüzü: `http://localhost:8080`
+- Çekirdek API: `http://localhost:8000`
+- Ajan API: `http://localhost:8001`
+- Çekirdek/ajan sağlık ucu: `/health`
+- Dashboard sağlık ucu: `http://localhost:8080/health`
+- Çekirdek Swagger: `http://localhost:8000/docs`
+- Ajan Swagger: `http://localhost:8001/docs`
 
-## Dosya Yapısı
+Geliştirme anahtarı varsayılan olarak `dev-local-kiskalkani` değeridir. Farklı anahtar kullanmak için `.env` dosyasına `CORE_API_KEY=...` ekleyin. Üretimde bu varsayılanı mutlaka değiştirin. Çekirdeğin `/health` dışındaki API uçları `X-API-Key` ister; ajan anahtarı servise kendisi gönderir.
 
-| Dosya | Açıklama |
-| :--- | :--- |
-| `app.py` | FastAPI backend, SQLite veritabanı yönetimi, Modül 2 risk/rota motoru, S4 kuralları, Modül 3 karar ajanı ve web arayüzü |
-| `yerlesimler.json` | Bitlis ilçe merkezleri ve köylerin koordinat, rakım, nüfus ve hastane bilgileri |
-| `yollar.json` | Yolların başlangıç/bitiş noktaları, uzunluk, tip, rakım, hava bölgesi ve başlangıç durum bilgileri |
-| `hava.json` | İlçelere göre saatlik kar, rüzgar ve sıcaklık verileri |
-| `S1_kapatma_listesi.json` | S1 fırtına uyarısı kapsamında kapatılan yollar listesi |
-| `ornek_testler.json` | Risk skoru ve rota doğrulama test örnekleri |
-| `kis_kalkani.db` | Uygulama ilk çalıştırıldığında otomatik oluşturulan SQLite veritabanı |
+### Servisleri Docker olmadan çalıştırma
 
-## API Uç Noktaları
+Python 3.12 önerilir. Git Bash'te proje kökünde bağımlılıkları yükleyin:
 
-- `GET /health` — Servis sağlık kontrolü (`{"status": "ok", "service": "kis-kalkani"}`)
-- `GET /hava?ilce=...&saat=...` — Belirtilen ilçe ve saat için hava verisi
-- `GET /api/risk?saat=...` — Tüm yolların belirtilen saate göre risk skoru ve durumu
-- `GET /api/yerlesimler` — Yerleşimleri listeler (`ilce`, `sort_by`, `order`)
-- `GET /api/yerlesimler/{yerlesim_id}` — Yerleşim detayı, bağlı yollar ve komşular
-- `GET /api/yollar` — Yolları listeler (`durum`, `tip`, `hava_bolgesi`)
-- `PATCH /api/yollar/{yol_id}/durum` — Yol durumunu günceller ve geçmişe kaydeder
-- `GET /api/gecmis` — Yol durumu değişiklik kayıtlarını (audit log) listeler
-- `GET /api/analiz/hastane-erisim` — İzole köyler, toplam izole nüfus ve kritik yol analizi
-- `GET /api/analiz/rota/{yerlesim_id}?arac=4x4&saat=10` — En kısa hastane rotası (Dijkstra)
-- `POST /api/operasyon/s1-kapatma-uygula` — `S1_kapatma_listesi.json` kapanışlarını uygular
-- `POST /api/operasyon/s1-sifirla` — Yol durumlarını `yollar.json` varsayılanına sıfırlar
-- `POST /soru` ve `POST /api/ajan/soru` — Doğal dil karar ajanı (JSON: `soru` → `cevap`, `rota`, `gerekce`, `hava_verisi`)
+```bash
+python -m pip install -r requirements.txt
+```
 
-## S1 ve S4 Senaryo Özeti
+Git Bash — ilk terminal:
 
-- **S1 — Fırtına Uyarısı:** Kapatılan yollar `Y08`, `Y11`, `Y14`, `Y19`, `Y20`, `Y22`, `Y27` (`Y12` ile toplam 8 kapalı yol). İzole köyler: `K03` (180), `K04` (95), `K05` (520), `K08` (120) — toplam **915** nüfus.
-- **S4 — Valilik Kararı Kuralları:** `app.py` içinde `hesapla_yol_riski()` fonksiyonuna eklendi:
-  - Gece kuralı (`22:00` dahil, `06:00` hariç, rakım $\ge 1800\text{ m}$ → $+1$ puan)
-  - Çamur kuralı (`toprak` yol, sıcaklık $> 0^\circ\text{C}$ → $+1$ puan)
+```bash
+CORE_API_KEY=dev-local-kiskalkani KIS_KALKANI_DB=./kis_kalkani.db python -m uvicorn cekirdek.main:app --port 8000
+```
 
----
+Git Bash — ikinci terminal:
 
-## İster Takip Tablosu
+```bash
+CORE_URL=http://127.0.0.1:8000 CORE_API_KEY=dev-local-kiskalkani python -m uvicorn ajan.main:app --port 8001
+```
 
-| İster | Açıklama | Dosya / Uç Nokta | Durum |
-| :--- | :--- | :--- | :--- |
-| **1.1** | Yerleşim ve yol verilerinin SQLite veritabanına aktarılması ve listelenmesi | `app.py` (`init_db_and_seed`, `GET /api/yerlesimler`, `GET /api/yollar`), `yerlesimler.json`, `yollar.json`, `kis_kalkani.db` | Tamamlandı |
-| **1.2** | Yerleşim detayı, bağlı yollar ve komşu yerleşimler | `app.py` (`GET /api/yerlesimler/{yerlesim_id}`) | Tamamlandı |
-| **1.3** | Yol durumu güncelleme (`PATCH`) ve değişiklik geçmişi (Audit Log) | `app.py` (`PATCH /api/yollar/{yol_id}/durum`, `GET /api/gecmis`) | Tamamlandı |
-| **1.4** | Hata yönetimi (`400 Bad Request` / `404 Not Found`) | `app.py` (durum doğrulama ve kayıt kontrolü) | Tamamlandı |
-| **1.5** | İnteraktif harita, izole köy ve S1 senaryo arayüzü | `app.py` (`GET /`, `GET /api/analiz/hastane-erisim`, `POST /api/operasyon/s1-kapatma-uygula`, `POST /api/operasyon/s1-sifirla`) | Tamamlandı |
-| **2.1** | Saatlik hava verisi okuma ve sorgulama | `app.py` (`get_hava_verisi`, `GET /hava`), `hava.json` | Tamamlandı |
-| **2.2** | Yol risk skoru ve durum hesaplama motoru (tip, kar, rüzgar, rakım, buzlanma + S4 gece/çamur kuralları) | `app.py` (`hesapla_yol_riski`, `hesapla_tum_yol_riskleri`, `GET /api/risk`) | Tamamlandı |
-| **2.3** | Araç tipine (`standart` / `4x4`) ve risk durumuna göre en kısa hastane rotası (Dijkstra) | `app.py` (`hesapla_guvenli_rota`, `GET /api/analiz/rota/{yerlesim_id}`) | Tamamlandı |
-| **2.4** | Manuel yol kapatma/riskli durumlarının risk motoruyla birleştirilmesi | `app.py` (`_son_manuel_durumlar`, `hesapla_yol_riski`) | Tamamlandı |
-| **3.1** | En az iki ayrı servis (`cekirdek/` ve `ajan/`) ve servisler arası paylaşılan anahtar | `app.py` (`_dogrula_anahtar`, `CORE_API_KEY` eklendi ancak ayrı iki servis/klasör olarak ayrılmadı) | yapılmadı |
-| **3.2** | Ajanın doğal dil sorusunu çözümleyip çekirdek motoru çağırması ve JSON (`cevap`, `rota`, `gerekce`) dönmesi | `app.py` (`_soruyu_cozumle`, `_cekirdek_motor_calistir`, `POST /soru`, `POST /api/ajan/soru`) | Tamamlandı |
-| **3.3** | Sayıları motorun hesaplaması (yapay zekanın uydurmaması) | `app.py` (`_cekirdek_motor_calistir` doğrudan `hesapla_tum_yol_riskleri` ve `hesapla_guvenli_rota` kullanır) | Tamamlandı |
-| **3.4** | Her serviste `/health` ve ajanın adım adım loglanması; `docker compose up` ile tek komutta ayağa kalkma | `GET /health` ve `ajan_logger` (`app.py`) mevcut; `docker-compose.yml` ve `Dockerfile` yok | Kısmen yapılmadı (Docker yok) |
-| **3.5** | Hava verisi alınamazsa çökmeden son bilinen veriyle cevap verme | `app.py` (`SON_BILINEN_AJAN_CEVAP`, `"hava_verisi": "son_bilinen"`) | Tamamlandı |
+PowerShell kullanıyorsanız ilk terminalde:
+
+```powershell
+$env:CORE_API_KEY = "dev-local-kiskalkani"
+$env:KIS_KALKANI_DB = "./kis_kalkani.db"
+python -m uvicorn cekirdek.main:app --port 8000
+```
+
+İkinci PowerShell terminalinde:
+
+```powershell
+$env:CORE_URL = "http://127.0.0.1:8000"
+$env:CORE_API_KEY = "dev-local-kiskalkani"
+python -m uvicorn ajan.main:app --port 8001
+```
+
+Compose arayüzü 8080 portunda çalıştırır. Arayüzü ayrıca yerel çalıştırmak isterseniz proje kökünde `python -m uvicorn app:app --port 8080` komutunu kullanın. Docker arayüzü ile çekirdek aynı SQLite volume'unu paylaşır.
+
+## API örnekleri
+
+Çekirdek API çağrılarında `X-API-Key: dev-local-kiskalkani` başlığı gerekir.
+
+- `GET /health` — Servis sağlık kontrolü (anahtar gerekmez)
+- `GET /hava?ilce=Hizan&saat=05`
+- `GET /api/risk?saat=05`
+- `GET /api/yerlesimler?ilce=Mutki&sort_by=nufus&order=desc`
+- `GET /api/yerlesimler/K06` — Yerleşim, bağlı yollar ve komşular
+- `GET /api/yollar?durum=riskli&tip=toprak&hava_bolgesi=Hizan`
+- `PATCH /api/yollar/Y01/durum` — `durum`, `kim`, `gerekce`; geçmişe kaydeder
+- `GET /api/gecmis?yol_id=Y01`
+- `GET /api/analiz/hastane-erisim`
+- `GET /api/analiz/rota/K06?arac=4x4&saat=07`
+- `GET /api/karar/K06?saat=10&arac=4x4` — Ajanın kullandığı motor kararı
+- `POST /api/operasyon/s1-kapatma-uygula`
+- `POST /api/operasyon/s1-sifirla`
+- `POST /api/veri/dogrula` — `{ "yerlesimler": {...}, "yollar": [...] }` gövdesini güvenli biçimde doğrular
+- `GET /api/veri/import-raporu` — Başlangıç içe aktarımında atlanan bozuk kayıtlar
+
+Ajan sorusu:
+
+```json
+{"soru":"Saat 10:00'da Taşlıyamaç'tan ambulans çıkarsa hangi hastaneye gider, hangi yoldan?"}
+```
+
+`POST http://localhost:8001/soru` veya `/api/ajan/soru` uçları `soru`, `cevap`, `rota`, `gerekce`, `hava_verisi` alanlarını döndürür. Bilinmeyen yerleşim varsayılan bir köye çevrilmez; 422 döner. Çekirdek erişilemezse aynı yer/saat/araç sorgusunun son başarılı yanıtı `hava_verisi: "son_bilinen"` olarak işaretlenir; önbellek yoksa 503 döner.
+
+## Kurallar
+
+- Yol riski: tip + kar + rüzgâr + rakım + buzlanma; puan `0–2 açık`, `3–4 riskli`, `5+ kapalı`.
+- S4 gece: `22:00` dahil, `06:00` hariç ve rakım `>=1800 m` ise `+1`.
+- S4 çamur: toprak yol ve sıcaklık `>0 °C` ise `+1`.
+- Standart araç yalnızca açık yolu kullanır. 4x4 açık/riskli yolu kullanır; riskli yolda maliyet `1.5 × uzunluk` olur.
+- Manuel kapalı durum hava hesabını geçersiz kılar; manuel riskli durum yolu en az riskli yapar.
+- S1 listesi `S1_kapatma_listesi.json` içindedir; riskli yollar erişilebilir sayılır.
+
+## Veri ve test
+
+- `yerlesimler.json`: 7 merkez, 16 köy.
+- `yollar.json`: 30 çift yönlü yol. JSON dosyası açılışta doğrulanır; geçersiz kayıtlar raporlanır ve veritabanına eklenmez.
+- `hava.json`: 7 ilçe için saatlik hava verisi.
+- `ornek_testler.json`: Modül 2 örnekleri; gece kuralı sonrası Y26 ve Y29 için nihai S4 skorları güncellendi.
+- `S1_kapatma_listesi.json`: S1 kapsamında kapatılan yollar.
+
+Testleri çalıştırın:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions iş akışı her `push` ve `pull_request` üzerinde bu komutu çalıştırır. İş akışı kodu eklidir; GitHub'daki sonucun görünmesi için değişikliklerin depoya push edilmesi gerekir.
+
+## İster durumu
+
+- Modül 1: veri/SQLite, filtreleme, harita, denetim geçmişi, yerleşim detayı, REST hata kodları ve README mevcut.
+- S1: kapatma listesi uygulanır; izole köy ve nüfus hesaplanır.
+- Modül 2: hava, risk, rota ve saatli harita mevcut; testler `tests/` altında.
+- S3: risk fonksiyonu düzeltilmiş eşiklerle çalışır.
+- S4: gece ve çamur kuralları risk puanına dahil.
+- S5: içe aktarma doğrulaması bozuk kayıtları ID/kod/açıklamayla raporlar; geçerli kayıtları kaydetmeye devam eder.
+- Modül 3: ayrı çekirdek/ajan servisleri, paylaşılan anahtar, health uçları, adım logları ve aynı-sorgu son bilinen yanıtı mevcut.
+- Git dal/PR adımları ekip tarafından GitHub üzerinde tamamlanmalıdır; yerel klasör tek başına PR geçmişi oluşturmaz.
